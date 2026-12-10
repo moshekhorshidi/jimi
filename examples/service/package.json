@@ -1,0 +1,5 @@
+{
+  "name": "envdoctor-example-service",
+  "private": true,
+  "type": "module"
+}

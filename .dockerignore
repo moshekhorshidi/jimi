@@ -15,6 +15,7 @@
 !examples/service/
 !examples/service/src/
 !examples/service/src/server.ts
+!examples/service/package.json
 !examples/service/envdoctor.contract.json
 !examples/service/.env.example
 !examples/service/.env.development
