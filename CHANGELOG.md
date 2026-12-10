@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.2.0
+
+* The scanner follows directory-local .gitignore rules, including negated patterns within traversable directories.
+* CI users can pass `--require-sources` to get exit code 2 when the scan finds zero source files. The default still supports configuration-only projects.
+* File reads enforce the checked size while reading and validate the opened file identity. A dangling link in a configured input produces a tool error.
+* The Mac app handles oversized reports, unsupported schemas and empty source selections explicitly. The JSON report remains at schema version 1.
+* Release verification checks the Homebrew source revision, version, installation and app signature.
+
+## 0.1.0
+
+Initial JavaScript and TypeScript scanner, environment contracts, terminal and JSON reports, Docker runtime, and Homebrew-installable macOS project picker.

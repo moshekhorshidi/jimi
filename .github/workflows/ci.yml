@@ -2,20 +2,25 @@ name: Test EnvDoctor
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
       - run: docker compose run --rm --build test
       - run: docker compose build envdoctor
       - name: Check runtime against example profiles
         env:
           ENVDOCTOR_PROJECT: ./examples/service
         run: |
-          docker compose run --rm -T envdoctor scan --strict
-          docker compose run --rm -T envdoctor scan --strict --contract-only --profile production
+          docker compose run --rm -T envdoctor scan --require-sources --strict
+          docker compose run --rm -T envdoctor scan --require-sources --strict --contract-only --profile production
           status=0
           docker compose run --rm -T envdoctor scan --profile production --format json > report.json || status=$?
           test "$status" -eq 1
@@ -26,6 +31,28 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
       - run: scripts/build-macos
       - run: bash tests/macos-launcher.sh build/macos/EnvDoctor.app
+      - run: scripts/test-macos-report
+  homebrew-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [container, macos]
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify formula pin and install the tagged release
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          scripts/check-release "$GITHUB_REF_NAME"
+          brew tap envdoctor/release "$GITHUB_WORKSPACE"
+          brew install --build-from-source envdoctor/release/envdoctor
+          brew test envdoctor/release/envdoctor
+          test "v$(envdoctor --version)" = "$GITHUB_REF_NAME"

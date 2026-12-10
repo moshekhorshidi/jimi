@@ -144,3 +144,23 @@ test('handles 1000 files with five megabytes of source', async t => {
   assert.deepEqual(report.diagnostics,[]);
   t.diagnostic('Analysis took '+report.durationMs+' ms');
 });
+
+test('nested gitignore rules apply in order and stay inside their directory', async t => {
+  const dir = await fixture(t, {
+    '.gitignore': '*.generated.ts\n',
+    'app/.gitignore': 'ignored/\n!keep.generated.ts\n',
+    'app/keep.generated.ts': 'process.env.KEEP',
+    'app/other.generated.ts': 'process.env.NO',
+    'app/ignored/nested.ts': 'process.env.NO',
+    'other/ignored/file.ts': 'process.env.SIBLING'
+  });
+  const report = await analyzeProject({path: dir});
+  assert.deepEqual(report.variables.map(v => v.key), ['KEEP', 'SIBLING']);
+  assert.equal(report.scannedFiles, 2);
+});
+
+test('a dangling link in a configured input fails the scan', async t => {
+  const dir = await fixture(t, {});
+  await symlink('missing-file', path.join(dir, '.env'));
+  await assert.rejects(analyzeProject({path: dir}), /Symbolic/);
+});

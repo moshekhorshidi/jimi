@@ -9,7 +9,7 @@ case "${1:-scan}" in
   --help|-h|help)
     cat <<'HELP'
 EnvDoctor scans environment configuration in a local JS/TS project.
-  envdoctor scan [--path DIRECTORY] [--profile NAME] [--strict] [--contract-only] [--format terminal|json]
+  envdoctor scan [--path DIRECTORY] [--profile NAME] [--strict] [--require-sources] [--contract-only] [--format terminal|json]
   envdoctor explain RULE
   envdoctor app
 

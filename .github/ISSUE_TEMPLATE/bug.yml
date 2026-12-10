@@ -1,0 +1,27 @@
+name: Report a bug
+description: Report an incorrect finding, missed variable, installation issue or crash.
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic configuration and redact private paths. Report suspected security issues privately as described in SECURITY.md.
+  - type: input
+    id: environment
+    attributes:
+      label: Version and environment
+      description: Include envdoctor --version, OS, Docker engine version and installation method.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction
+      description: Include the command or desktop steps and the smallest synthetic input that reproduces the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior
+      description: Include any diagnostic IDs and exit code.
+    validations:
+      required: true

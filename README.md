@@ -59,9 +59,19 @@ docker compose run --rm --build test
 | 1 | Errors found, or warnings found with `--strict` |
 | 2 | Invalid option, invalid config, unreadable input or scan limit exceeded |
 
+## Use as a CI check
+
+Run the following command from your project on a runner with EnvDoctor and a local Docker engine installed. Commit your contract and example template alongside the source.
+
+```sh
+envdoctor scan --profile production --contract-only --strict --require-sources
+```
+
+This checks the contract and documentation without reading production value files. Warnings or errors fail the job. An empty source selection returns exit code 2, which catches a wrong checkout directory or an overly broad ignore pattern. To validate actual runtime values, use a regular scan in the environment that provides those files.
+
 ## What gets scanned
 
-The default adapter recognizes direct dot and literal bracket access on `process.env` and `import.meta.env`, object destructuring, and direct fallback expressions. A computed key produces ED012 and lowers confidence in unused-key warnings. Each directory containing a package.json starts its own scope with its own contract, environment files and template. A root .gitignore and configured include/exclude globs govern source discovery. Dependency, build and Git directories are skipped.
+The default adapter recognizes direct dot and literal bracket access on `process.env` and `import.meta.env`, object destructuring, and direct fallback expressions. A computed key produces ED012 and lowers confidence in unused-key warnings. Each directory containing a package.json starts its own scope with its own contract, environment files and template. Directory-local .gitignore files and configured include/exclude globs govern source discovery. A child directory can override a parent file pattern if the directory itself is traversable. Dependency, build and Git directories are skipped.
 
 By default, development loads `.env`, `.env.development`, `.env.local` and `.env.development.local` in order. Production and test each load `.env`, their profile file, then the profile-specific local override. The last definition wins. The scanner never imports your application's modules, reads your shell environment as project inputs, or expands shell expressions in dotenv files.
 
@@ -129,10 +139,10 @@ JSON schema version 1 includes the selected profile, timings, scoped variables, 
 
 This release performs syntactic JS/TS analysis. Aliases, framework-generated variables, custom loaders, local objects named process and runtime control flow can affect accuracy. Review ED002 before deleting configuration. Public-prefix findings depend on explicit secret metadata. Cross-profile drift, typo suggestions, interactive reports and automatic edits are future features.
 
-Scan a stable project checkout. The scanner limits individual inputs to 1 MiB, total input reads to 128 MiB, source files to 10,000 and visited directory entries to 100,000. The Compose runtime has a 512 MiB memory limit. A successful scan describes the files and profile supplied to this run.
+Scan a stable project checkout. The scanner limits individual inputs to 1 MiB, total input reads to 128 MiB, source files to 10,000 and visited directory entries to 100,000. The Compose runtime has a 512 MiB memory limit. The desktop app displays JSON reports up to 32 MiB. Use the CLI to export larger reports. A successful scan describes the files and profile supplied to this run.
 
 ## Development
 
-The implementation uses TypeScript, the TypeScript compiler API, Commander, Zod and Node's test runner. Core and CLI source live under packages/. The multi-stage Dockerfile provides the same build for developers and CI. Pull requests build and test the image, smoke-test exit codes and check npm production advisories. The local image tag is envdoctor:0.1.0.
+The implementation uses TypeScript, the TypeScript compiler API, Commander, Zod and Node's test runner. Core and CLI source live under packages/. The multi-stage Dockerfile provides the same build for developers and CI. Pull requests build and test the image, smoke-test exit codes and check npm production advisories. The local image tag is envdoctor:0.2.0.
 
-See [contributor instructions](CONTRIBUTING.md), [security reporting](SECURITY.md) and the [MIT license](LICENSE).
+See the [changelog](CHANGELOG.md), [contributor instructions](CONTRIBUTING.md), [security reporting](SECURITY.md) and the [MIT license](LICENSE).

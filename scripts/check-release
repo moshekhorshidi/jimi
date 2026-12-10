@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tag="${1:?Pass the release tag, for example v0.2.0}"
+formula=Formula/envdoctor.rb
+version="$(/usr/bin/plutil -extract version raw -o - package.json)"
+pin="$(sed -nE 's/^[[:space:]]*revision: "([[:xdigit:]]{40})".*/\1/p' "$formula")"
+if [[ "$tag" != "v$version" ]] || ! grep -Fxq "  version \"$version\"" "$formula"; then
+  echo 'Version mismatch between the tag, package and Homebrew formula.' >&2
+  exit 1
+fi
+git merge-base --is-ancestor "$pin" HEAD || { echo 'Formula must pin an ancestor of this release.' >&2; exit 1; }
+git diff --exit-code --stat "$pin" HEAD -- macos scripts/build-macos packages Dockerfile .dockerignore \
+  package.json package-lock.json tsconfig.json LICENSE

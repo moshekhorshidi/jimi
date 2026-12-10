@@ -1,12 +1,15 @@
 #!/usr/bin/env node
+import { createRequire } from 'node:module';
 import { Command, CommanderError, Option } from 'commander';
 import { analyzeProject, rules, ScanError } from '../../core/src/index.js';
 
-const cli = new Command().name('envdoctor').description('Your environment. Diagnosed.').version('0.1.0').exitOverride();
+const { version } = createRequire(import.meta.url)('../../../package.json') as {version: string};
+const cli = new Command().name('envdoctor').description('Your environment. Diagnosed.').version(version).exitOverride();
 cli.command('scan').description('Analyze a project locally')
   .option('--path <directory>', 'project directory', '.')
   .option('--profile <name>', 'environment profile')
   .addOption(new Option('--format <format>').choices(['terminal','json']).default('terminal'))
+  .option('--require-sources', 'fail if no JavaScript or TypeScript source files match')
   .option('--strict', 'fail on warnings')
   .option('--contract-only', 'check source against the contract and template without opening profile files')
   .action(async options => {

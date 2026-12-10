@@ -36,7 +36,7 @@ cat > "$contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 xcrun swiftc -parse-as-library -O -module-cache-path "$tmp/swift-cache" \
-  -target "$(uname -m)-apple-macos13.0" macos/EnvDoctor.swift -o "$contents/MacOS/EnvDoctor"
+  -target "$(uname -m)-apple-macos13.0" macos/EnvDoctor.swift macos/Scanner.swift -o "$contents/MacOS/EnvDoctor"
 cp macos/EnvDoctor.icns "$resources/"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"

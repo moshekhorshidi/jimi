@@ -15,7 +15,7 @@ interface Diagnostic {
   scope: string; ruleId: Rule; severity: 'error'|'warning'|'info'; confidence: 'high'|'medium'|'low';
   key?: string; message: string; suggestion: string; locations: Location[];
 }
-export interface ScanOptions { path?: string; profile?: string; contractOnly?: boolean }
+export interface ScanOptions { path?: string; profile?: string; contractOnly?: boolean; requireSources?: boolean }
 
 export async function analyzeProject(options: ScanOptions = {}) {
   const start = performance.now();
@@ -28,6 +28,9 @@ export async function analyzeProject(options: ScanOptions = {}) {
   const files = config.profiles[profile].map(f => path.posix.normalize(f));
   if (files.includes(path.posix.normalize(config.exampleFile))) throw new ScanError('The documentation file cannot be a profile input.');
   const {sources, scopes} = await project.discover(config.include, config.exclude);
+  if (options.requireSources && !sources.length) {
+    throw new ScanError('No JavaScript or TypeScript source files matched. Check the project path and include or ignore rules.');
+  }
   const groups = Map.groupBy(sources, s => s.scope);
   const diagnostics: Diagnostic[] = [];
   const variables: Variable[] = [];

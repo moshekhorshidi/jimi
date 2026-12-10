@@ -16,3 +16,7 @@ Use synthetic values for fixtures. For parser, file access or reporter changes, 
 Build with `scripts/build-macos` on macOS 13 or newer with Swift 5.9 or newer. Run `bash tests/macos-launcher.sh build/macos/EnvDoctor.app` and open the generated bundle for a UI smoke test. Homebrew builds the same locally signed app from a pinned Git revision. It links the launcher on PATH.
 
 When releasing, commit the engine and app changes first. Update the version and source revision in Formula/envdoctor.rb to point to that commit. Push both commits to the tap's default branch. If the repository is renamed, update the formula's source and homepage and the README tap URL. Test installation from the published tap on a second Mac before announcing a release.
+
+Run `scripts/test-macos-report` for desktop report handling. Before tagging, run `scripts/check-release vX.Y.Z` from the clean release checkout. Use the version in package.json. The check compares the formula's pinned source with the release's shipped files. CI on version tags also builds the Homebrew formula and runs its installation test. See [release history](CHANGELOG.md).
+
+CI jobs use read-only repository permissions, discard checkout credentials and pin the checkout action to its full upstream commit. Dependabot proposes updates to this pin. [GitHub Actions secure use reference](https://docs.github.com/en/actions/reference/security/secure-use)

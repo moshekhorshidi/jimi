@@ -1,73 +1,6 @@
 import AppKit
 import SwiftUI
 
-struct ScanReport: Decodable {
-    struct Variable: Decodable {}
-    struct Finding: Decodable {
-        struct Location: Decodable { let file: String; let line: Int; let column: Int }
-        let severity: String
-        let ruleId: String
-        let key: String?
-        let message: String
-        let suggestion: String
-        let locations: [Location]
-    }
-    let profile: String
-    let scannedFiles: Int
-    let variables: [Variable]
-    let diagnostics: [Finding]
-}
-
-enum Scanner {
-    static var launcher: URL {
-        Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/envdoctor")
-    }
-
-    static func run(folder: URL, profile: String) throws -> ScanReport {
-        let process = Process()
-        process.executableURL = launcher
-        process.arguments = ["scan", "--path", folder.path, "--format", "json"]
-        if !profile.isEmpty { process.arguments! += ["--profile", profile] }
-        let output = Pipe()
-        process.standardOutput = output
-        // Keep build logs separate from JSON; use a private temporary directory
-        // so a verbose first build can never block on a full stderr pipe.
-        let fm = FileManager.default
-        let temp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try fm.createDirectory(at: temp, withIntermediateDirectories: false,
-                               attributes: [.posixPermissions: 0o700])
-        defer { try? fm.removeItem(at: temp) }
-        let log = temp.appendingPathComponent("engine.log")
-        guard fm.createFile(atPath: log.path, contents: nil) else { throw CocoaError(.fileWriteUnknown) }
-        let handle = try FileHandle(forWritingTo: log)
-        defer { try? handle.close() }
-        process.standardError = handle
-        try process.run()
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        if process.terminationReason == .exit, [0, 1].contains(process.terminationStatus) {
-            return try JSONDecoder().decode(ScanReport.self, from: data)
-        }
-        let message = (try? String(contentsOf: log, encoding: .utf8))?.split(separator: "\n").last
-        throw NSError(domain: "EnvDoctor", code: Int(process.terminationStatus), userInfo: [
-            NSLocalizedDescriptionKey: message.map(String.init) ?? "The engine stopped before it returned a report."
-        ])
-    }
-
-    static func quote(_ text: String) -> String {
-        "'" + text.replacingOccurrences(of: "'", with: "'\\''") + "'"
-    }
-
-    static func command(folder: URL, profile: String) -> String {
-        let local = launcher.path
-        let installed = ["/opt/homebrew/bin/envdoctor", "/usr/local/bin/envdoctor"]
-            .contains { FileManager.default.isExecutableFile(atPath: $0) }
-        let executable = installed ? "envdoctor" : quote(local)
-        return executable + " scan --path " + quote(folder.path)
-            + (profile.isEmpty ? "" : " --profile " + quote(profile))
-    }
-}
-
 @MainActor
 final class ScanModel: ObservableObject {
     @Published var folder: URL?
@@ -152,9 +85,9 @@ struct ProjectView: View {
                 if report.scannedFiles == 0 {
                     Text("No JavaScript or TypeScript source files matched this scan. Check the folder and include patterns.")
                 }
-                if report.diagnostics.isEmpty {
+                if report.diagnostics.isEmpty && report.scannedFiles > 0 {
                     Label("No configuration findings", systemImage: "checkmark.circle").foregroundStyle(accent)
-                } else {
+                } else if !report.diagnostics.isEmpty {
                     List(Array(report.diagnostics.enumerated()), id: \.offset) { _, d in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {

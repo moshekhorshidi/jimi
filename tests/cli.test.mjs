@@ -34,3 +34,16 @@ test('strict warnings, severity overrides and redacted parse failures', t => {
   assert.equal(broken.status,2);
   assert.doesNotMatch(broken.stderr+broken.stdout,/PRIVATE_SENTINEL/);
 });
+
+test('CI can require source inputs while config-only projects still scan by default', t => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'envdoctor-empty-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const args = ['scan', '--path', dir, '--strict', '--format', 'json'];
+  assert.equal(JSON.parse(cli(...args).stdout).scannedFiles, 0);
+  const empty = cli(...args, '--require-sources');
+  assert.equal(empty.status, 2);
+  assert.equal(empty.stdout, '');
+  assert.match(empty.stderr, /No JavaScript or TypeScript/);
+  writeFileSync(path.join(dir, 'app.js'), 'export const ready = true;');
+  assert.equal(cli(...args, '--require-sources').status, 0);
+});
