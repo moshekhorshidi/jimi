@@ -12,7 +12,7 @@ services:
     pids_limit: 64
     volumes:
       - type: bind
-        source: ${ENVDOCTOR_PROJECT:-./examples/service}
+        source: ${ENVDOCTOR_PROJECT:-.}
         target: /project
         read_only: true
         bind:

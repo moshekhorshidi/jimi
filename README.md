@@ -4,49 +4,54 @@
 
 EnvDoctor finds missing, mistyped and undocumented environment variables in JavaScript and TypeScript projects. It links each variable to the files that consume it, checks the selected environment against your configuration contract, and reports names and locations without printing environment values. MIT licensed.
 
-## Try it on a Mac
+## macOS app and Terminal
 
-Start Docker Desktop and run these commands in this repository. Docker Compose v2 is the only local requirement. The first build downloads the base image and dependencies.
+EnvDoctor checks environment configuration in your own JavaScript or TypeScript repository. The Mac app and the terminal command use the same Docker engine. Requirements are macOS 13 or newer, Docker Desktop or another local Docker engine, and Homebrew with the Xcode Command Line Tools for installation. The app is built from source for the processor on your Mac.
+
+### Install with Homebrew
+
+After this revision is pushed to the GitHub repository, install from the project's tap:
 
 ```sh
-docker compose build envdoctor
-docker compose run --rm envdoctor scan --strict
+brew tap moshekhorshidi/jimi https://github.com/moshekhorshidi/jimi.git
+brew install moshekhorshidi/jimi/envdoctor
 ```
 
-The bundled development profile passes with two variables and zero findings. Try the intentionally broken production profile next.
+Start Docker, then run `envdoctor app` to open the desktop app. Choose your project's folder, optionally enter a profile such as `production`, and click **Run EnvDoctor**. The results include the rule, file, line and suggested fix. **Copy command** gives you the equivalent terminal invocation. The first scan builds a Docker image from the installed engine sources and needs internet access. Subsequent scans reuse the cached image.
+
+### Run this in Terminal
+
+From the root of the project you want to check:
 
 ```sh
-docker compose run --rm envdoctor scan --profile production
+envdoctor scan
 ```
 
-Expect exit code 1. ED001 points to the source file that needs `DATABASE_URL`. ED007 points to the invalid `PORT` declaration. Compare that with a CI run that checks the same project using only its source, contract and template.
+To scan a specific folder, select production or export a report:
 
 ```sh
-docker compose run --rm envdoctor scan --profile production --contract-only --strict
+envdoctor scan --path "/path/to/my-project" --profile production
+envdoctor scan --strict --format json > envdoctor-report.json
+envdoctor explain ED001
 ```
 
-This exits 0. Run the automated suite, including the parser, AST, CLI, privacy, package isolation and 1,000-file performance fixture, with one command.
+The project is mounted read-only into a non-root container with networking disabled. Environment values stay out of the report. The Homebrew installation contains the app bundle at `$(brew --prefix envdoctor)/EnvDoctor.app`. Uninstall with `brew uninstall envdoctor`.
+
+### Run from a checkout
+
+Build and open the app directly before publishing or while developing:
 
 ```sh
+./scripts/build-macos
+open build/macos/EnvDoctor.app
+```
+
+For Docker-only use, run Compose from the EnvDoctor checkout. Set the project to the absolute path you want to check. With no override, Compose scans the checkout itself.
+
+```sh
+ENVDOCTOR_PROJECT="/absolute/path/to/my-app" docker compose run --rm --build envdoctor scan
 docker compose run --rm --build test
 ```
-
-## Scan your project
-
-Set the absolute host path to the project you want to check. Run Compose from the EnvDoctor checkout. It mounts the target at `/project` read-only, disables container networking and runs as the unprivileged Node user.
-
-```sh
-ENVDOCTOR_PROJECT="/absolute/path/to/my-app" docker compose run --rm envdoctor scan
-```
-
-For a machine-readable report, redirect stdout to a file on your host. Docker lifecycle messages go to stderr. The exit code still reflects the scan result.
-
-```sh
-ENVDOCTOR_PROJECT="/absolute/path/to/my-app" docker compose run --rm -T envdoctor scan --profile production --format json > report.json
-docker compose run --rm envdoctor explain ED007
-```
-
-If a mount contains owner-only files, use `docker compose run --rm --user "$(id -u):$(id -g)" envdoctor scan` with the same project selection. Rebuild with `docker compose build envdoctor` after updating the checkout.
 
 | Exit | Meaning |
 | --- | --- |

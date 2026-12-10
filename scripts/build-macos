@@ -1,0 +1,49 @@
+#!/bin/bash
+set -euo pipefail
+repo="$(cd "$(dirname "$0")/.." && pwd -P)"
+cd "$repo"
+out="${1:-$repo/build/macos}"
+mkdir -p "$out"
+out="$(cd "$out" && pwd -P)"
+tmp="$(mktemp -d "$out/.envdoctor.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+app="$tmp/EnvDoctor.app"
+contents="$app/Contents"
+resources="$contents/Resources"
+mkdir -p "$contents/MacOS" "$resources/engine/packages"
+cp Dockerfile LICENSE .dockerignore package.json package-lock.json tsconfig.json "$resources/engine/"
+for pkg in core cli; do
+  mkdir -p "$resources/engine/packages/$pkg/src"
+  cp "packages/$pkg/package.json" "$resources/engine/packages/$pkg/"
+  cp packages/"$pkg"/src/*.ts "$resources/engine/packages/$pkg/src/"
+done
+(cd "$resources/engine" && find . -type f | LC_ALL=C sort | while IFS= read -r name; do shasum -a 256 "$name"; done) | shasum -a 256 | cut -c1-32 > "$resources/engine-id"
+version="$(/usr/bin/plutil -extract version raw -o - package.json)"
+echo "$version" > "$resources/version"
+cp macos/envdoctor "$resources/envdoctor"
+cat > "$contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>io.github.envdoctor.desktop</string>
+<key>CFBundleExecutable</key><string>EnvDoctor</string>
+<key>CFBundleIconFile</key><string>EnvDoctor.icns</string>
+<key>CFBundleName</key><string>EnvDoctor</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
+<key>CFBundleVersion</key><string>$version</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+PLIST
+xcrun swiftc -parse-as-library -O -module-cache-path "$tmp/swift-cache" \
+  -target "$(uname -m)-apple-macos13.0" macos/EnvDoctor.swift -o "$contents/MacOS/EnvDoctor"
+cp macos/EnvDoctor.icns "$resources/"
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"
+# Only replace this script's generated bundle.
+if [ -e "$out/EnvDoctor.app" ]; then
+  test "$(/usr/bin/plutil -extract CFBundleIdentifier raw "$out/EnvDoctor.app/Contents/Info.plist")" = io.github.envdoctor.desktop
+  mv "$out/EnvDoctor.app" "$tmp/previous.app"
+fi
+mv "$app" "$out/EnvDoctor.app"
+echo "Built $out/EnvDoctor.app"

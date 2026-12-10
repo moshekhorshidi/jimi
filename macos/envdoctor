@@ -1,0 +1,58 @@
+#!/bin/bash
+set -eu
+
+resources="$(cd "$(dirname "$0")" && pwd -P)"
+fail() { echo "EnvDoctor: $*" >&2; exit 2; }
+case "${1:-scan}" in
+  app) exec /usr/bin/open "$resources/../.." ;;
+  --version|-V) cat "$resources/version"; exit 0 ;;
+  --help|-h|help)
+    cat <<'HELP'
+EnvDoctor scans environment configuration in a local JS/TS project.
+  envdoctor scan [--path DIRECTORY] [--profile NAME] [--strict] [--contract-only] [--format terminal|json]
+  envdoctor explain RULE
+  envdoctor app
+
+With no arguments, scan the current directory. Start Docker before scanning.
+Exit codes: 0 passed, 1 findings, 2 scan or setup failure.
+HELP
+    exit 0 ;;
+esac
+
+# Finder applications do not inherit a login shell's PATH.
+export PATH="${PATH:-/usr/bin:/bin}:/opt/homebrew/bin:/usr/local/bin:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin"
+command -v docker >/dev/null || fail "Install Docker Desktop and start it before scanning."
+action="${1:-scan}"
+if [ "$#" -gt 0 ]; then shift; fi
+case "$action" in scan|explain) ;; *) fail "Unknown command. Run envdoctor --help." ;; esac
+project="$PWD"
+args=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --path) [ "$#" -ge 2 ] || fail "--path requires a directory."; project="$2"; shift 2 ;;
+    --path=*) project="${1#--path=}"; shift ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+[ -n "$project" ] && [ -d "$project" ] || fail "Choose an existing project directory."
+project="$(cd -- "$project" && pwd -P)"
+endpoint="${DOCKER_HOST:-}"
+if [ -z "$endpoint" ] || [ -n "${DOCKER_CONTEXT:-}" ]; then
+  endpoint="$(docker context inspect --format '{{.Endpoints.docker.Host}}')" || fail "Check the Docker context."
+fi
+case "$endpoint" in unix://*) ;; *) fail "Select a local Unix-socket Docker context to scan a Mac folder." ;; esac
+docker info >/dev/null 2>&1 || fail "Start Docker Desktop, wait for the engine, then run the scan again."
+
+tag="envdoctor-local:$(cat "$resources/engine-id")"
+if ! docker image inspect "$tag" >/dev/null 2>&1; then
+  echo 'Preparing the EnvDoctor engine. The first scan downloads build dependencies.' >&2
+  docker build --target runtime -t "$tag" "$resources/engine" >&2 || fail "Engine build failed. Check Docker and network access, then retry."
+fi
+# Docker parses --mount as CSV. Quote the full source field, including embedded quotes.
+escaped="${project//\"/\"\"}"
+mount="type=bind,\"source=$escaped\",target=/project,readonly"
+status=0
+docker run --rm --pull=never --network none --read-only --cap-drop ALL \
+  --security-opt no-new-privileges --memory 512m --pids-limit 64 \
+  --user "$(id -u):$(id -g)" --mount "$mount" "$tag" "$action" ${args[@]+"${args[@]}"} || status=$?
+case "$status" in 0|1|2) exit "$status";; *) fail "Docker stopped the scan (exit $status). Check Docker resources and folder sharing." ;; esac

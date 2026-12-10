@@ -11,6 +11,8 @@ jobs:
       - run: docker compose run --rm --build test
       - run: docker compose build envdoctor
       - name: Check runtime against example profiles
+        env:
+          ENVDOCTOR_PROJECT: ./examples/service
         run: |
           docker compose run --rm -T envdoctor scan --strict
           docker compose run --rm -T envdoctor scan --strict --contract-only --profile production
@@ -20,3 +22,10 @@ jobs:
           jq -e '[.diagnostics[].ruleId] == ["ED001","ED007"]' report.json
       - name: Audit production npm dependencies
         run: npm audit --omit=dev --audit-level=high
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/build-macos
+      - run: bash tests/macos-launcher.sh build/macos/EnvDoctor.app

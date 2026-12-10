@@ -7,3 +7,4 @@ coverage/
 !.env.example
 !examples/service/.env.development
 !examples/service/.env.production
+build/
