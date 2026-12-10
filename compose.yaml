@@ -1,0 +1,28 @@
+services:
+  envdoctor:
+    image: envdoctor:0.1.0
+    build:
+      context: .
+      target: runtime
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 64
+    volumes:
+      - type: bind
+        source: ${ENVDOCTOR_PROJECT:-./examples/service}
+        target: /project
+        read_only: true
+        bind:
+          create_host_path: false
+  test:
+    build:
+      context: .
+      target: test
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp"]

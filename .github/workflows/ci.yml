@@ -1,0 +1,22 @@
+name: Test EnvDoctor
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose run --rm --build test
+      - run: docker compose build envdoctor
+      - name: Check runtime against example profiles
+        run: |
+          docker compose run --rm -T envdoctor scan --strict
+          docker compose run --rm -T envdoctor scan --strict --contract-only --profile production
+          status=0
+          docker compose run --rm -T envdoctor scan --profile production --format json > report.json || status=$?
+          test "$status" -eq 1
+          jq -e '[.diagnostics[].ruleId] == ["ED001","ED007"]' report.json
+      - name: Audit production npm dependencies
+        run: npm audit --omit=dev --audit-level=high

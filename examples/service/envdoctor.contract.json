@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "variables": {
+    "DATABASE_URL": {"type": "url", "required": true, "secret": true},
+    "PORT": {"type": "integer", "min": 1, "max": 65535}
+  }
+}

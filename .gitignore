@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.tgz
+.env
+.env.*
+!.env.example
+!examples/service/.env.development
+!examples/service/.env.production
