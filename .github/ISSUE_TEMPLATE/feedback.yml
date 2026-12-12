@@ -1,0 +1,81 @@
+name: Share feedback
+description: Tried EnvDoctor? Tell us what it caught, what it missed and what you need.
+title: "Feedback: "
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for trying EnvDoctor. This takes about a minute. Please leave out real secrets, private paths and company names.
+  - type: dropdown
+    id: role
+    attributes:
+      label: I am a…
+      options:
+        - Builder using AI tools (Cursor, Claude Code, Lovable, Bolt…)
+        - Frontend or full-stack developer
+        - Backend or platform engineer
+        - Data engineer
+        - Student or learning
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: project
+    attributes:
+      label: I checked a…
+      options:
+        - Next.js app
+        - Vite or React app
+        - Node.js API or server
+        - Monorepo
+        - Other JavaScript or TypeScript project
+        - I haven't run it yet
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: I used
+      multiple: true
+      options:
+        - Mac app
+        - Terminal
+        - CI pipeline
+  - type: dropdown
+    id: result
+    attributes:
+      label: What happened?
+      options:
+        - It caught a real problem
+        - No findings, and that was correct
+        - It flagged something that was fine (false positive)
+        - It missed something it should have caught
+        - I couldn't get it to run
+    validations:
+      required: true
+  - type: dropdown
+    id: useful
+    attributes:
+      label: How useful is it for you?
+      options:
+        - "5: I'd use it before every launch"
+        - "4: Useful"
+        - "3: Nice to have"
+        - "2: Not much"
+        - "1: Not for me"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What would make it better for you?
+      description: A missing check, a confusing message, a framework to support. A sentence or two is plenty.
+      placeholder: "Example: it flagged import.meta.env.MODE in my Vite app, which Vite sets by itself."
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Want to help build it?
+      options:
+        - label: I'd like to contribute code or test new versions
