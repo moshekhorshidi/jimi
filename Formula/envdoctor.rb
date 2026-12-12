@@ -2,8 +2,8 @@ class Envdoctor < Formula
   desc "Scan a project's environment configuration from a native Mac app or Terminal"
   homepage "https://github.com/moshekhorshidi/jimi"
   url "https://github.com/moshekhorshidi/jimi.git",
-      revision: "26b374cb8500da5cf0cbd619f2de6a7ac9f5b0e9"
-  version "0.2.0"
+      revision: "ebe3b4f72010cdd1e743795a8a0c6555a8405ac8"
+  version "0.2.1"
   license "MIT"
 
   depends_on macos: :ventura
