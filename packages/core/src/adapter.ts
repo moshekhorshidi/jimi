@@ -35,6 +35,11 @@ export function scanSource(text: string, file: string) {
       let expr: ts.Node = n;
       while (transparent(expr.parent) && expr.parent.expression === expr) expr = expr.parent;
       const p = expr.parent;
+      if (ts.isDeleteExpression(p) && p.expression === expr) {
+        // The key expression can itself read another environment variable.
+        if (ts.isElementAccessExpression(n)) visit(n.argumentExpression);
+        return;
+      }
       if (ts.isBinaryExpression(p) && p.left === expr && p.operatorToken.kind === ts.SyntaxKind.EqualsToken) return;
       const fallback = ts.isBinaryExpression(p) && p.left === expr &&
         [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(p.operatorToken.kind);

@@ -164,6 +164,6 @@ Scan a stable project checkout. The scanner limits individual inputs to 1 MiB, t
 
 ## Development
 
-The implementation uses TypeScript, the TypeScript compiler API, Commander, Zod and Node's test runner. Core and CLI source live under packages/. The multi-stage Dockerfile provides the same build for developers and CI. Pull requests build and test the image, smoke-test exit codes and check npm production advisories. The local image tag is envdoctor:0.3.0.
+The implementation uses TypeScript, the TypeScript compiler API, Commander, Zod and Node's test runner. Core and CLI source live under packages/. The multi-stage Dockerfile provides the same build for developers and CI. Pull requests build and test the image, smoke-test exit codes and check npm production advisories. The local image tag is envdoctor:0.3.1.
 
 See the [changelog](CHANGELOG.md), [contributor instructions](CONTRIBUTING.md), [security reporting](SECURITY.md) and the [MIT license](LICENSE).

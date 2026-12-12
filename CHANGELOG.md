@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+* Resolve diagnostic paths from the selected directory when using a configured scan root.
+* Detect Python getenv keys supplied after a default keyword argument.
+* Ignore deleted JavaScript environment keys while preserving reads inside computed keys.
+
 ## 0.3.0
 
 * Scan direct Python and Go environment reads and isolate nested package scopes.
