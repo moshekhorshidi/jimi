@@ -3,9 +3,16 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule: {interval: weekly}
+    # Revisit the compiler migration once the adapter builds and passes CI on 7.x.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7.0.0 <8.0.0"]
   - package-ecosystem: docker
     directory: /
     schedule: {interval: weekly}
+    ignore:
+      - dependency-name: node
+        versions: [">=25.0.0 <26.0.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}

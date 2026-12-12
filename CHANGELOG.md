@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+* Parse backtick-quoted dotenv values and document hash comment handling.
+* Recognize fallbacks through TypeScript casts, satisfies expressions and non-null assertions.
+* Exclude Vite-provided constants from project requirements when accessed on import.meta.env.
+* Cancel an active desktop scan and remove its Docker container.
+
 ## 0.2.0
 
 * The scanner follows directory-local .gitignore rules, including negated patterns within traversable directories.

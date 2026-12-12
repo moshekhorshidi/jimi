@@ -14,7 +14,7 @@ export function parseEnv(source: string, file: string) {
     const [, , key, raw] = match;
     const quote = raw[0];
     let value = '';
-    if (quote === '"' || quote === "'") {
+    if (quote === '"' || quote === "'" || quote === "`") {
       let chunk = raw.slice(1);
       let closed = false;
       while (true) {

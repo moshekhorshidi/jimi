@@ -37,6 +37,7 @@ jobs:
       - run: scripts/build-macos
       - run: bash tests/macos-launcher.sh build/macos/EnvDoctor.app
       - run: scripts/test-macos-report
+      - run: scripts/test-macos-cancel
   homebrew-release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [container, macos]

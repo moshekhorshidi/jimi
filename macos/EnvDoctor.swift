@@ -9,8 +9,11 @@ final class ScanModel: ObservableObject {
     @Published var report: ScanReport?
     @Published var failure: String?
     @Published var copied = false
+    @Published var cancelling = false
+    @Published var cancelled = false
+    private var session: ScanSession?
 
-    func clear() { report = nil; failure = nil; copied = false }
+    func clear() { report = nil; failure = nil; copied = false; cancelled = false }
 
     func choose() {
         let picker = NSOpenPanel()
@@ -24,18 +27,28 @@ final class ScanModel: ObservableObject {
     func scan() {
         guard let folder, !busy else { return }
         clear()
+        let active = ScanSession()
+        session = active
         busy = true
         let selectedProfile = profile.trimmingCharacters(in: .whitespacesAndNewlines)
         Task {
             do {
                 self.report = try await Task.detached(priority: .userInitiated) {
-                    try Scanner.run(folder: folder, profile: selectedProfile)
+                    try Scanner.run(folder: folder, profile: selectedProfile, session: active)
                 }.value
-            } catch { self.failure = error.localizedDescription }
+            } catch is CancellationError { self.cancelled = true }
+            catch { self.failure = error.localizedDescription }
+            self.session = nil
+            self.cancelling = false
             self.busy = false
         }
     }
 
+    func cancel() {
+        guard let session else { return }
+        cancelling = true
+        session.cancel()
+    }
 }
 
 struct ProjectView: View {
@@ -74,7 +87,14 @@ struct ProjectView: View {
                 }.padding(7)
             }.disabled(model.busy)
             if model.busy {
-                HStack { ProgressView().controlSize(.small); Text("Running the scanner in Docker…") }
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text(model.cancelling ? "Cancelling scan…" : "Running the scanner in Docker…")
+                    Spacer()
+                    Button("Cancel", action: model.cancel).disabled(model.cancelling)
+                }
+            } else if model.cancelled {
+                Text("Scan cancelled.").foregroundStyle(.secondary)
             } else if let failure = model.failure {
                 Label("Scan could not finish", systemImage: "exclamationmark.triangle")
                     .font(.headline).foregroundStyle(.orange)
@@ -121,6 +141,7 @@ struct ProjectView: View {
                 }
             }
         }.padding(22).frame(minWidth: 520, minHeight: 350)
+            .onDisappear { model.cancel() }
     }
 }
 

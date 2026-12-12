@@ -10,14 +10,19 @@ EnvDoctor checks environment configuration in your own JavaScript or TypeScript 
 
 ### Install with Homebrew
 
-After this revision is pushed to the GitHub repository, install from the project's tap:
-
 ```sh
 brew tap moshekhorshidi/jimi https://github.com/moshekhorshidi/jimi.git
 brew install moshekhorshidi/jimi/envdoctor
 ```
 
-Start Docker, then run `envdoctor app` to open the desktop app. Choose your project's folder, optionally enter a profile such as `production`, and click **Run EnvDoctor**. The results include the rule, file, line and suggested fix. **Copy command** gives you the equivalent terminal invocation. The first scan builds a Docker image from the installed engine sources and needs internet access. Subsequent scans reuse the cached image.
+Start Docker, then run `envdoctor app` to open the desktop app. Choose your project's folder, optionally enter a profile such as `production`, and click **Run EnvDoctor**. Click **Cancel** to stop an active scan and its Docker container. The results include the rule, file, line and suggested fix. **Copy command** gives you the equivalent terminal invocation. The first scan builds a Docker image from the installed engine sources and needs internet access. Subsequent scans reuse the cached image.
+
+A missing required database URL produces a diagnostic like this one from the included service:
+
+```text
+ERROR ED001 DATABASE_URL Missing required variable (src/server.ts:1:25)
+  Define the variable in the selected profile or declare its external provider.
+```
 
 ### Run this in Terminal
 
@@ -74,6 +79,10 @@ This checks the contract and documentation without reading production value file
 The default adapter recognizes direct dot and literal bracket access on `process.env` and `import.meta.env`, object destructuring, and direct fallback expressions. A computed key produces ED012 and lowers confidence in unused-key warnings. Each directory containing a package.json starts its own scope with its own contract, environment files and template. Directory-local .gitignore files and configured include/exclude globs govern source discovery. A child directory can override a parent file pattern if the directory itself is traversable. Dependency, build and Git directories are skipped.
 
 By default, development loads `.env`, `.env.development`, `.env.local` and `.env.development.local` in order. Production and test each load `.env`, their profile file, then the profile-specific local override. The last definition wins. The scanner never imports your application's modules, reads your shell environment as project inputs, or expands shell expressions in dotenv files.
+
+An unquoted `#` starts a comment, including when it touches the preceding text. For example, `KEY=abc#123` gives `abc`, while `KEY="abc#123"` preserves the whole value. Single quotes and backticks also preserve a literal hash. Backtick contents are read as text.
+
+EnvDoctor recognizes fallbacks through TypeScript assertions. Vite supplies `MODE`, `BASE_URL`, `PROD`, `DEV` and `SSR` on `import.meta.env`. Those constants do not need contract or example entries. The same names on `process.env` receive normal checks.
 
 ### Project configuration
 
@@ -143,6 +152,6 @@ Scan a stable project checkout. The scanner limits individual inputs to 1 MiB, t
 
 ## Development
 
-The implementation uses TypeScript, the TypeScript compiler API, Commander, Zod and Node's test runner. Core and CLI source live under packages/. The multi-stage Dockerfile provides the same build for developers and CI. Pull requests build and test the image, smoke-test exit codes and check npm production advisories. The local image tag is envdoctor:0.2.0.
+The implementation uses TypeScript, the TypeScript compiler API, Commander, Zod and Node's test runner. Core and CLI source live under packages/. The multi-stage Dockerfile provides the same build for developers and CI. Pull requests build and test the image, smoke-test exit codes and check npm production advisories. The local image tag is envdoctor:0.2.1.
 
 See the [changelog](CHANGELOG.md), [contributor instructions](CONTRIBUTING.md), [security reporting](SECURITY.md) and the [MIT license](LICENSE).

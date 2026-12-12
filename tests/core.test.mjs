@@ -39,6 +39,8 @@ for (const [type, valid, invalid, extra] of [
 }
 
 for (const [source, expected] of [
+  ['PORT=abc#123', 'abc'], ['PORT=#abc', ''], ['PORT=abc #123', 'abc'], ['PORT="abc#123"', 'abc#123'],
+  ['PORT=`3000`', '3000'], ['PORT=`a#b` # comment', 'a#b'], ['PORT=`a\nb`', 'a\nb'],
   ['export PORT=123 # comment','123'], ['PORT=',''], ['PORT=""',''],
   ['  PORT = a b   ','a b'], ["PORT='x#y' # end",'x#y'],
   ['PORT="a\nb"','a\nb'], ['PORT="a\\nb"','a\nb'], ['\uFEFFPORT=3\r\n','3'],
@@ -50,11 +52,15 @@ for (const [source, expected] of [
   assert.equal(parsed.entries[0].value, expected);
 });
 
-for (const input of ['broken','PORT="open','PORT="closed" trailing','99=bad','export PORT']) {
+for (const input of ['broken','PORT=`unclosed','PORT="open','PORT="closed" trailing','99=bad','export PORT']) {
   test('dotenv rejects ' + input, () => assert.equal(parseEnv(input,'.env').errors.length, 1));
 }
 
 for (const [expression, fallback] of [
+  ['(process.env.PORT as string | undefined) ?? "3"', true],
+  ['(process.env.PORT satisfies string | undefined) || "3"', true],
+  ['process.env.PORT! ?? "3"', true], ['(<string>process.env.PORT) ?? "3"', true],
+  ['(process.env.PORT as string)!', false], ['other ?? (process.env.PORT as string)', false],
   ['process.env.PORT',false], ['process.env["PORT"]',false], ['import.meta.env.PORT',false],
   ['process.env.PORT ?? "3"',true], ['process.env.PORT || "3"',true],
   ['const { PORT: port } = process.env',false], ['const { PORT = "3" } = process.env',true],
@@ -163,4 +169,18 @@ test('a dangling link in a configured input fails the scan', async t => {
   const dir = await fixture(t, {});
   await symlink('missing-file', path.join(dir, '.env'));
   await assert.rejects(analyzeProject({path: dir}), /Symbolic/);
+});
+
+test('Vite built-ins need no local declaration, including in strict contract checks', async t => {
+  const dir = await fixture(t, {'app.ts': [
+    'import.meta.env.MODE; import.meta.env["BASE_URL"]; import.meta.env.PROD;',
+    'const { DEV: dev, SSR } = import.meta.env;',
+    'process.env.PROD; import.meta.env.VITE_ENDPOINT;'
+  ].join('\n')});
+  for (const contractOnly of [false, true]) {
+    const report = await analyzeProject({path: dir, contractOnly});
+    assert.deepEqual(report.variables.map(v => v.key), ['PROD', 'VITE_ENDPOINT']);
+    assert.equal(report.variables[0].references.length, 1);
+    assert.deepEqual(report.diagnostics.filter(d => d.ruleId === 'ED001').map(d => d.key), ['PROD', 'VITE_ENDPOINT']);
+  }
 });

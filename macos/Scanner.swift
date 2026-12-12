@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 struct ScanReport: Decodable {
     let schemaVersion: Int
@@ -18,12 +19,64 @@ struct ScanReport: Decodable {
     let diagnostics: [Finding]
 }
 
+// Each invocation owns one launcher process group, including its Docker CLI children.
+final class ScanSession: @unchecked Sendable {
+    private let lock = NSLock()
+    private var process: Process?
+    private var cancelled = false
+
+    func start(_ launcher: Process) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        if cancelled { throw CancellationError() }
+        try launcher.run()
+        process = launcher
+    }
+
+    func finish() throws {
+        lock.lock()
+        defer { lock.unlock() }
+        let cleanupUnconfirmed = process?.terminationStatus == 74 ||
+            (process?.terminationReason == .uncaughtSignal && process?.terminationStatus == SIGKILL)
+        process = nil
+        if cancelled && cleanupUnconfirmed {
+            throw NSError(domain: "EnvDoctor", code: 74, userInfo: [NSLocalizedDescriptionKey:
+                "Scan stopped. Docker could not confirm cleanup. Check running envdoctor-scan containers in Docker."])
+        }
+        if cancelled { throw CancellationError() }
+    }
+
+    func cancel() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !cancelled else { return }
+        cancelled = true
+        signalGroup(SIGTERM)
+        // Bound the wait for an unresponsive Docker client during shutdown.
+        DispatchQueue.global().asyncAfter(deadline: .now() + 5) { [self] in
+            lock.lock()
+            defer { lock.unlock() }
+            signalGroup(SIGKILL)
+        }
+    }
+
+    private func signalGroup(_ signal: Int32) {
+        guard let process, process.isRunning else { return }
+        let pid = process.processIdentifier
+        if getpgid(pid) == pid {
+            killpg(pid, signal)
+        } else {
+            kill(pid, signal)
+        }
+    }
+}
+
 enum Scanner {
     static var launcher: URL {
         Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/envdoctor")
     }
 
-    static func run(folder: URL, profile: String, executable: URL = launcher) throws -> ScanReport {
+    static func run(folder: URL, profile: String, executable: URL = launcher, session: ScanSession = ScanSession()) throws -> ScanReport {
         let process = Process()
         process.executableURL = executable
         process.arguments = ["scan", "--path", folder.path, "--format", "json"]
@@ -42,7 +95,7 @@ enum Scanner {
         let handle = try FileHandle(forWritingTo: log)
         defer { try? handle.close() }
         process.standardError = handle
-        try process.run()
+        try session.start(process)
         // Drain stdout even after crossing the limit so the child can finish and clean up.
         let limit = 32 * 1024 * 1024
         var data = Data()
@@ -52,6 +105,7 @@ enum Scanner {
             if !oversized { data.append(chunk) }
         }
         process.waitUntilExit()
+        try session.finish()
         if process.terminationReason == .exit, [0, 1].contains(process.terminationStatus) {
             guard !oversized else {
                 throw NSError(domain: "EnvDoctor", code: 2, userInfo: [NSLocalizedDescriptionKey:

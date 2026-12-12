@@ -1,0 +1,59 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+cp macos/envdoctor "$tmp/"
+echo test > "$tmp/engine-id"
+export SCAN_TEST_DIR="$tmp"
+mkdir "$tmp/bin"
+cat > "$tmp/bin/docker" <<'STUB'
+#!/bin/bash
+set -eu
+case "$1" in
+  context) echo unix:///var/run/docker.sock ;;
+  image|info) exit 0 ;;
+  run)
+    test "$2" = --name
+    echo "$3" > "$SCAN_TEST_DIR/name"
+    if [ -n "${SCAN_TEST_IMAGE:-}" ]; then
+      exec "$SCAN_TEST_DOCKER" run --rm --init --read-only --network none --cap-drop ALL \
+        --name "$3" --entrypoint sleep "$SCAN_TEST_IMAGE" 60
+    fi
+    touch "$SCAN_TEST_DIR/ready"
+    exec sleep 60 ;;
+  rm)
+    test "$2" = --force
+    test "$3" = "$(cat "$SCAN_TEST_DIR/name")"
+    touch "$SCAN_TEST_DIR/cleanup"
+    if [ -n "${SCAN_TEST_IMAGE:-}" ]; then exec "$SCAN_TEST_DOCKER" "$@"; fi ;;
+  ps) exec "$SCAN_TEST_DOCKER" "$@" ;;
+  *) exit 2 ;;
+esac
+STUB
+chmod +x "$tmp/bin/docker"
+xcrun swiftc -module-cache-path "$tmp/cache" macos/Scanner.swift tests/macos-cancel.swift -o "$tmp/test"
+unset DOCKER_CONTEXT DOCKER_HOST
+if [ -n "${SCAN_TEST_IMAGE:-}" ]; then
+  export SCAN_TEST_DOCKER="$(command -v docker)"
+  (
+    for ((i=0; i<200; i++)); do
+      if [ -s "$tmp/name" ] && [ "$("$SCAN_TEST_DOCKER" inspect -f '{{.State.Running}}' "$(cat "$tmp/name")" 2>/dev/null)" = true ]; then
+        touch "$tmp/ready"
+        exit 0
+      fi
+      sleep 0.1
+    done
+    exit 1
+  ) &
+  observer=$!
+fi
+PATH="$tmp/bin:$PATH" "$tmp/test" "$tmp"
+test -f "$tmp/cleanup"
+if [ -n "${SCAN_TEST_IMAGE:-}" ]; then
+  wait "$observer"
+  name="$(cat "$tmp/name")"
+  remaining="$("$SCAN_TEST_DOCKER" ps -aq --filter "name=^/${name}$")"
+  test -z "$remaining"
+  echo 'Confirmed the Docker container was removed.'
+fi

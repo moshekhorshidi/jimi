@@ -51,8 +51,29 @@ fi
 # Docker parses --mount as CSV. Quote the full source field, including embedded quotes.
 escaped="${project//\"/\"\"}"
 mount="type=bind,\"source=$escaped\",target=/project,readonly"
+# The desktop app signals this launcher's process group. Remove only this
+# invocation's container, including when the attached client exits first.
+container="envdoctor-scan-$(/usr/bin/uuidgen | tr '[:upper:]' '[:lower:]')"
+client=""
+cancel_scan() {
+  trap '' TERM INT HUP
+  local pid="${client:-${!:-}}"
+  if [ -n "$pid" ]; then
+    kill -KILL "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  fi
+  if ! docker rm --force "$container" >/dev/null 2>&1; then
+    # --rm may already have removed the container after a forwarded signal.
+    remaining="$(docker ps -aq --filter "name=^/${container}$")" || exit 74
+    [ -z "$remaining" ] || exit 74
+  fi
+  exit 130
+}
+trap cancel_scan TERM INT HUP
 status=0
-docker run --rm --pull=never --network none --read-only --cap-drop ALL \
+docker run --name "$container" --init --rm --pull=never --network none --read-only --cap-drop ALL \
   --security-opt no-new-privileges --memory 512m --pids-limit 64 \
-  --user "$(id -u):$(id -g)" --mount "$mount" "$tag" "$action" ${args[@]+"${args[@]}"} || status=$?
+  --user "$(id -u):$(id -g)" --mount "$mount" "$tag" "$action" ${args[@]+"${args[@]}"} &
+client=$!
+wait "$client" || status=$?
 case "$status" in 0|1|2) exit "$status";; *) fail "Docker stopped the scan (exit $status). Check Docker resources and folder sharing." ;; esac
