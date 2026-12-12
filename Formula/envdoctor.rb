@@ -2,8 +2,8 @@ class Envdoctor < Formula
   desc "Scan a project's environment configuration from a native Mac app or Terminal"
   homepage "https://github.com/moshekhorshidi/envdoctor"
   url "https://github.com/moshekhorshidi/envdoctor.git",
-      revision: "833c03426d501e6204066256cc62c18d66e105af"
-  version "0.3.1"
+      revision: "29998b6cdca67151b5ca8f39d1cebb5b86e5db9d"
+  version "0.3.2"
   license "MIT"
 
   depends_on macos: :ventura
