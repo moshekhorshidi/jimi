@@ -1,10 +1,62 @@
+# Build output and dependencies
 node_modules/
 dist/
+build/
 coverage/
 *.tgz
+
+# Environment files. Only the synthetic examples are tracked.
 .env
 .env.*
+*.env
+.envrc
+
+# Keys, certificates and signing material
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.keychain
+*.keychain-db
+*.mobileprovision
+*.provisionprofile
+id_rsa*
+id_ecdsa*
+id_ed25519*
+
+# Credential and token files
+.npmrc
+.yarnrc
+.yarnrc.yml
+.pypirc
+.netrc
+.git-credentials
+.aws/
+.docker/config.json
+credentials*.json
+*-credentials.json
+*service-account*.json
+secrets.json
+secrets.yml
+secrets.yaml
+.secrets/
+*.secret
+*.secrets
+
+# Logs can capture tokens
+*.log
+npm-debug.log*
+
+# Operating system, editor and local agent files
+.DS_Store
+.idea/
+.vscode/
+.claude/
+
+# Synthetic fixtures that must stay tracked
 !.env.example
 !examples/service/.env.development
 !examples/service/.env.production
-build/

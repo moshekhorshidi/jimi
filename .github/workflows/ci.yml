@@ -6,10 +6,8 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
+  # Every pull request reports the required checks, including docs-only changes.
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
 permissions:
   contents: read
 concurrency:

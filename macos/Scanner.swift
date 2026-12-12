@@ -149,11 +149,23 @@ enum Scanner {
         Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/envdoctor")
     }
 
+    /// Profile names follow the engine's naming rule and cannot start with a hyphen,
+    /// so a typed value is never read as a command-line option.
+    static func isValidProfile(_ name: String) -> Bool {
+        let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
+        guard let first = name.first, first != "-", name.count <= 64 else { return false }
+        return name.allSatisfy(allowed.contains)
+    }
+
     static func run(folder: URL, profile: String, executable: URL = launcher, session: ScanSession = ScanSession()) throws -> ScanReport {
+        if !profile.isEmpty && !isValidProfile(profile) {
+            throw NSError(domain: "EnvDoctor", code: 2, userInfo: [NSLocalizedDescriptionKey:
+                "Profile names use letters, digits, hyphens and underscores, for example production."])
+        }
         let process = Process()
         process.executableURL = executable
         process.arguments = ["scan", "--path", folder.path, "--format", "json"]
-        if !profile.isEmpty { process.arguments! += ["--profile", profile] }
+        if !profile.isEmpty { process.arguments!.append("--profile=" + profile) }
         let output = Pipe()
         process.standardOutput = output
         // Keep build logs separate from JSON; use a private temporary directory

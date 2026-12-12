@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+
+* Run scans on a minimal Node 22 runtime image without a shell or package managers. Image scanners report no high or critical vulnerabilities.
+* Accept only letters, digits, hyphens and underscores in the Mac app's profile field. The launcher keeps each option's value attached to its option.
+* Document the full uninstall steps and that EnvDoctor is not published on npm.
+
 ## 0.3.1
 
 * Resolve diagnostic paths from the selected directory when using a configured scan root.

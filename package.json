@@ -1,6 +1,7 @@
 {
   "name": "envdoctor",
-  "version": "0.3.1",
+  "version": "0.3.2",
+  "private": true,
   "description": "Local-first static analysis of environment dependencies and configuration contracts",
   "license": "MIT",
   "type": "module",
