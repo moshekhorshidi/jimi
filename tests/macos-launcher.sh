@@ -28,6 +28,14 @@ test "$status" = 1
 grep -Fx 'type=bind,"source='"$(cd "$tmp/project with ',comma" && pwd -P)"'",target=/project,readonly' "$TRACE"
 grep -Fx production "$TRACE"
 grep -Fx -- '--read-only' "$TRACE"
+# A profile value is never read as a launcher option.
+status=0
+"$launcher" scan --path "$tmp/project with ',comma" --profile "--path=$tmp/bin" || status=$?
+test "$status" = 1
+grep -Fx 'type=bind,"source='"$(cd "$tmp/project with ',comma" && pwd -P)"'",target=/project,readonly' "$TRACE"
+status=0
+"$launcher" scan --path "$tmp/project with ',comma" --profile || status=$?
+test "$status" = 2
 export RESULT=125
 status=0
 "$launcher" scan || status=$?

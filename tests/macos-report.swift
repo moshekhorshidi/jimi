@@ -66,6 +66,24 @@ struct ReportTests {
         expectError("dd if=/dev/zero bs=1048576 count=33 2>/dev/null", "32 MiB")
         let future = json.replacingOccurrences(of: "Version\":1", with: "Version\":2")
         expectError("echo '\(future)'", "Unsupported report version")
+        // The profile reaches the launcher as one --profile=value argument.
+        let argsFile = dir.appendingPathComponent("args")
+        _ = try scan("printf '%s\\n' \"$@\" > '\(argsFile.path)'\necho '\(json)'")
+        let passed = try String(contentsOf: argsFile, encoding: .utf8).split(separator: "\n")
+        precondition(passed.contains("--profile=production"), "Unexpected arguments: \(passed)")
+        // Invalid profiles are rejected before the launcher starts.
+        let marker = dir.appendingPathComponent("launcher-ran")
+        try ("#!/bin/sh\ntouch '\(marker.path)'\n").write(to: launcher, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: launcher.path)
+        for profile in ["--path=/tmp", "-x", "dev elopment", "prod;rm", String(repeating: "a", count: 65)] {
+            do {
+                _ = try Scanner.run(folder: dir, profile: profile, executable: launcher)
+                fatalError("Accepted invalid profile \(profile)")
+            } catch {
+                precondition(error.localizedDescription.contains("Profile names"), error.localizedDescription)
+            }
+        }
+        precondition(!FileManager.default.fileExists(atPath: marker.path), "Launcher ran with an invalid profile")
         print("Desktop report checks passed.")
     }
 }

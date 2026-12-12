@@ -18,7 +18,7 @@ case "$1" in
     echo "$3" > "$SCAN_TEST_DIR/name"
     if [ -n "${SCAN_TEST_IMAGE:-}" ]; then
       exec "$SCAN_TEST_DOCKER" run --rm --init --read-only --network none --cap-drop ALL \
-        --name "$3" --entrypoint sleep "$SCAN_TEST_IMAGE" 60
+        --name "$3" --entrypoint /nodejs/bin/node "$SCAN_TEST_IMAGE" -e 'setTimeout(() => {}, 60000)'
     fi
     touch "$SCAN_TEST_DIR/ready"
     exec sleep 60 ;;

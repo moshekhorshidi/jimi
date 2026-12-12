@@ -32,6 +32,8 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --path) [ "$#" -ge 2 ] || fail "--path requires a directory."; project="$2"; shift 2 ;;
     --path=*) project="${1#--path=}"; shift ;;
+    # Keep each option's value attached so a value is never read as --path.
+    --profile|--format) [ "$#" -ge 2 ] || fail "$1 requires a value."; args+=("$1" "$2"); shift 2 ;;
     *) args+=("$1"); shift ;;
   esac
 done

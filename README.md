@@ -19,6 +19,8 @@ brew install moshekhorshidi/envdoctor/envdoctor
 
 Existing installations from the `moshekhorshidi/jimi` tap can update with `brew update` and `brew upgrade moshekhorshidi/jimi/envdoctor`. Both tap names use the same GitHub repository.
 
+EnvDoctor is distributed only through this repository and its Homebrew tap. It is not published on npm, and the `envdoctor` package on npm is an unrelated project.
+
 Start Docker, then run `envdoctor app` to open the desktop app. Choose your project's folder, optionally enter a profile such as `production`, and click **Run EnvDoctor**. Click **Cancel** to stop an active scan and its Docker container. The results include the rule, file, line and suggested fix. **Copy command** gives you the equivalent terminal invocation. The first scan builds a Docker image from the installed engine sources and needs internet access. Subsequent scans reuse the cached image.
 
 A missing required database URL produces a diagnostic like this one from the included service:
@@ -46,7 +48,20 @@ envdoctor scan --strict --format json > envdoctor-report.json
 envdoctor explain ED001
 ```
 
-The project is mounted read-only into a non-root container with networking disabled. Environment values stay out of the report. The Homebrew installation contains the app bundle at `$(brew --prefix envdoctor)/EnvDoctor.app`. Uninstall with `brew uninstall envdoctor`.
+The project is mounted read-only into a non-root container with networking disabled. Environment values stay out of the report. The Homebrew installation contains the app bundle at `$(brew --prefix envdoctor)/EnvDoctor.app`.
+
+### Uninstall
+
+With Docker running, remove the scan engine image, the optional Applications link, the app and the tap:
+
+```sh
+docker images -q envdoctor-local | xargs docker image rm
+[ -L /Applications/EnvDoctor.app ] && rm /Applications/EnvDoctor.app
+brew uninstall envdoctor
+brew untap moshekhorshidi/envdoctor
+```
+
+If you installed from the earlier `moshekhorshidi/jimi` tap, untap that name instead.
 
 ### Run from a checkout
 
@@ -164,6 +179,6 @@ Scan a stable project checkout. The scanner limits individual inputs to 1 MiB, t
 
 ## Development
 
-The implementation uses TypeScript, the TypeScript compiler API, Commander, Zod and Node's test runner. Core and CLI source live under packages/. The multi-stage Dockerfile provides the same build for developers and CI. Pull requests build and test the image, smoke-test exit codes and check npm production advisories. The local image tag is envdoctor:0.3.1.
+The implementation uses TypeScript, the TypeScript compiler API, Commander, Zod and Node's test runner. Core and CLI source live under packages/. The multi-stage Dockerfile provides the same build for developers and CI. Pull requests build and test the image, smoke-test exit codes and check npm production advisories. The local image tag is envdoctor:0.3.2.
 
 See the [changelog](CHANGELOG.md), [contributor instructions](CONTRIBUTING.md), [security reporting](SECURITY.md) and the [MIT license](LICENSE).
