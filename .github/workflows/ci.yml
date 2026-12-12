@@ -53,7 +53,7 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
           scripts/check-release "$GITHUB_REF_NAME"
-          brew tap moshekhorshidi/envdoctor https://github.com/moshekhorshidi/jimi.git
+          brew tap moshekhorshidi/envdoctor https://github.com/moshekhorshidi/envdoctor.git
           brew install --build-from-source moshekhorshidi/envdoctor/envdoctor
           brew test moshekhorshidi/envdoctor/envdoctor
           test "v$(envdoctor --version)" = "$GITHUB_REF_NAME"

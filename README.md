@@ -11,7 +11,7 @@ EnvDoctor checks environment configuration in your own JavaScript, TypeScript, P
 ### Install with Homebrew
 
 ```sh
-brew tap moshekhorshidi/envdoctor https://github.com/moshekhorshidi/jimi.git
+brew tap moshekhorshidi/envdoctor https://github.com/moshekhorshidi/envdoctor.git
 brew install moshekhorshidi/envdoctor/envdoctor
 ```
 
