@@ -86,7 +86,11 @@ export function scanPythonGo(source: string, file: string) {
     if (!args) return;
     const parts = children(args).filter(n => n.name !== 'Comment');
     let first = 1;
-    if (isPython && parts[1] && read(parts[1]) === 'key' && parts[2]?.name === 'AssignOp') first = 3;
+    if (isPython && parts[2]?.name === 'AssignOp') {
+      const keyword = parts.findIndex((part, i) => part.name === 'VariableName'
+        && read(part) === 'key' && parts[i + 1]?.name === 'AssignOp');
+      first = keyword < 0 ? parts.length : keyword + 2;
+    }
     const arg = parts[first];
     const delimiter = parts[first + 1]?.name;
     record(node.from, arg && (delimiter === ',' || delimiter === ')') ? literal(read(arg)) : undefined, true);

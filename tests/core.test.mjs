@@ -239,3 +239,36 @@ test('Python and Go references, fallback semantics and isolated package scopes',
   assert.equal(report.variables.at(-1).references[0].language,'go');
   assert.equal(report.diagnostics.filter(d => d.ruleId === 'ED012').length,2);
 });
+
+test('reported input locations and scopes resolve from the selected directory', async t => {
+  const dir = await fixture(t, {
+    'envdoctor.config.json': {version: 1, root: 'services'},
+    'services/api/package.json': {},
+    'services/api/index.ts': 'process.env.MISSING; process.env.PORT;',
+    'services/api/.env': 'PORT=invalid',
+    'services/api/envdoctor.contract.json': {version: 1, variables: {PORT: {type: 'integer'}, OTHER: {required: true}}}
+  });
+  const report = await analyzeProject({path: dir});
+  assert.ok(report.variables.every(v => v.scope === 'services/api'));
+  const location = key => report.diagnostics.find(d => d.key === key).locations[0].file;
+  assert.equal(location('MISSING'), 'services/api/index.ts');
+  assert.equal(location('OTHER'), 'services/api/envdoctor.contract.json');
+  assert.equal(report.variables.find(v => v.key === 'PORT').definitions[0].location.file, 'services/api/.env');
+  assert.equal(report.diagnostics.find(d => d.ruleId === 'ED007').locations[0].file, 'services/api/.env');
+});
+
+test('Python getenv handles reordered keyword arguments and dynamic keys', async t => {
+  const dir = await fixture(t, {'app.py': [
+    'from os import getenv',
+    'getenv(default="LOCAL", key="HOST")',
+    'getenv(default="LOCAL", key=current_key)'
+  ].join('\n')});
+  const report = await analyzeProject({path: dir});
+  assert.deepEqual(report.variables.map(v => v.key), ['HOST']);
+  assert.deepEqual(report.diagnostics.filter(d => d.ruleId === 'ED012').map(d => d.locations[0].line), [3]);
+});
+
+test('JS delete requires only the variables read by its computed index', () => {
+  const {references} = scanSource('delete process.env.OLD; delete process.env[process.env.SELECTOR];', 'boot.js');
+  assert.deepEqual(references.map(r => r.key), ['SELECTOR']);
+});

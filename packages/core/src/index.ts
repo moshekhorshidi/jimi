@@ -59,6 +59,7 @@ export async function analyzeProject(options: ScanOptions = {}) {
   const variables: Variable[] = [];
   let envFiles = 0;
   for (const scope of scopes) {
+    const reportScope = relativeToSelection(scope);
     const index = new Map<string, Variable>();
     const values = new Map<string, Entry>();
     const dynamic: Location[] = [];
@@ -66,7 +67,7 @@ export async function analyzeProject(options: ScanOptions = {}) {
     const lookup = (key: string) => {
       let variable = index.get(key);
       if (!variable) {
-        variable = {key, scope, required:false, external:false, documented:false, references:[], definitions:[]};
+        variable = {key, scope:reportScope, required:false, external:false, documented:false, references:[], definitions:[]};
         index.set(key, variable);
       }
       return variable;
@@ -75,21 +76,23 @@ export async function analyzeProject(options: ScanOptions = {}) {
       const [level, defaultMessage, defaultSuggestion] = rules[ruleId];
       const [message, suggestion] = guidance ?? [defaultMessage, defaultSuggestion];
       const severity = config.rules[ruleId] ?? level;
-      if (severity !== 'off') diagnostics.push({scope, ruleId, severity, confidence, key, message, suggestion, locations});
+      if (severity !== 'off') diagnostics.push({scope:reportScope, ruleId, severity, confidence, key, message, suggestion, locations});
     }
     for (const {file} of groups.get(scope) ?? []) {
       const source = await project.read(file);
       if (source === undefined) throw new ScanError('A source file disappeared during the scan.');
-      const found = /\.(py|go)$/.test(file) ? scanPythonGo(source, file) : scanSource(source, file);
+      const sourcePath = relativeToSelection(file);
+      const found = /\.(py|go)$/.test(file) ? scanPythonGo(source, sourcePath) : scanSource(source, sourcePath);
       for (const ref of found.references) lookup(ref.key).references.push(ref);
       for (const loc of found.dynamic) { dynamic.push(loc); issue('ED012', undefined, [loc]); }
     }
-    const contractPath = scoped(config.contract ?? 'envdoctor.contract.json');
-    const contractText = await project.read(contractPath);
+    const contractFile = scoped(config.contract ?? 'envdoctor.contract.json');
+    const contractPath = relativeToSelection(contractFile);
+    const contractText = await project.read(contractFile);
     if (config.contract && contractText === undefined && (index.size || scope === '.')) {
       throw new ScanError('Missing configured contract: ' + contractPath);
     }
-    if (contractText !== undefined) configuration.push({path: relativeToSelection(contractPath), role: 'contract'});
+    if (contractText !== undefined) configuration.push({path: contractPath, role: 'contract'});
     const contract = parseJson(contractSchema, contractText ?? '{"version":1,"variables":{}}', contractPath);
     const contracts = new Map(Object.entries(contract.variables));
     for (const [key, c] of contracts) {
@@ -105,9 +108,10 @@ export async function analyzeProject(options: ScanOptions = {}) {
       const source = await project.read(file);
       if (source === undefined) continue;
       const isTemplate = name === config.exampleFile;
-      configuration.push({path: relativeToSelection(file), role: isTemplate ? 'template' : 'profile'});
+      const inputPath = relativeToSelection(file);
+      configuration.push({path: inputPath, role: isTemplate ? 'template' : 'profile'});
       envFiles++;
-      const {entries, errors} = parseEnv(source, file);
+      const {entries, errors} = parseEnv(source, inputPath);
       for (const loc of errors) issue('ED013', undefined, [loc]);
       const seen = new Set<string>();
       for (const entry of entries) {
