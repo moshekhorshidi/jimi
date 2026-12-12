@@ -2,8 +2,8 @@ class Envdoctor < Formula
   desc "Scan a project's environment configuration from a native Mac app or Terminal"
   homepage "https://github.com/moshekhorshidi/jimi"
   url "https://github.com/moshekhorshidi/jimi.git",
-      revision: "ebe3b4f72010cdd1e743795a8a0c6555a8405ac8"
-  version "0.2.1"
+      revision: "0db214680fc8b4965d6a419c656dedd4ce18c9f2"
+  version "0.3.0"
   license "MIT"
 
   depends_on macos: :ventura
@@ -18,7 +18,7 @@ class Envdoctor < Formula
     <<~EOS
       Start Docker Desktop or your local Docker engine before scanning.
       Open the project picker with 'envdoctor app'.
-      Run 'envdoctor scan' in any JavaScript or TypeScript project.
+      Run 'envdoctor scan' in JavaScript, TypeScript, Python or Go projects.
     EOS
   end
 
