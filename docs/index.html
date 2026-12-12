@@ -178,7 +178,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
     <div class="use" style="background:var(--card)"><h3>CI check</h3><p>Check source references against your configuration contract.</p><div class="cmd"><pre id="c3">envdoctor scan --contract-only --strict</pre><button class="cp" type="button" data-c="c3">Copy</button></div></div>
   </div>
   <div class="use" style="margin-top:16px;background:var(--card)"><h3>Install on macOS with Homebrew</h3><div class="cmd"><pre id="c4">brew tap moshekhorshidi/envdoctor https://github.com/moshekhorshidi/envdoctor.git
-brew install moshekhorshidi/envdoctor/envdoctor</pre><button class="cp" type="button" data-c="c4">Copy</button></div><p>Requires macOS 13+, Homebrew, Xcode Command Line Tools and a local Docker engine. Scans JavaScript, TypeScript, Python and Go.</p></div>
+brew install moshekhorshidi/envdoctor/envdoctor</pre><button class="cp" type="button" data-c="c4">Copy</button></div><p>Requires macOS 13+, Homebrew, Xcode Command Line Tools and a local Docker engine. Scans JavaScript, TypeScript, Python and Go.</p>
+    <p>Optional: after installation, run this once to add EnvDoctor to Finder’s Applications folder. The link follows Homebrew upgrades.</p>
+    <div class="cmd"><pre id="c5">ln -s "$(brew --prefix envdoctor)/EnvDoctor.app" /Applications/EnvDoctor.app</pre><button class="cp" type="button" data-c="c5" aria-label="Copy Applications folder command">Copy</button></div></div>
 </div></section>
 
 <section class="band dark"><div class="wrap fb">
