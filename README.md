@@ -4,6 +4,8 @@
 
 EnvDoctor finds missing, mistyped and undocumented environment variables in JavaScript, TypeScript, Python and Go projects. It links each variable to the files that consume it, checks the selected environment against your configuration contract, and reports names and locations without printing environment values. MIT licensed.
 
+[Try the interactive EnvDoctor explainer](https://moshekhorshidi.github.io/envdoctor/).
+
 ## macOS app and Terminal
 
 EnvDoctor checks environment configuration in your own JavaScript, TypeScript, Python or Go repository. The Mac app and the terminal command use the same Docker engine. Requirements are macOS 13 or newer, Docker Desktop or another local Docker engine, and Homebrew with the Xcode Command Line Tools for installation. The app is built from source for the processor on your Mac.

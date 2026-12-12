@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnvDoctor explained</title>
+<meta name="description" content="Explore how EnvDoctor checks environment configuration in JavaScript, TypeScript, Python and Go. Try the interactive sample and install the local scanner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e4f3f0,#052e36);--ink:light-dark(#052e36,#e3f5f0);--card:light-dark(#ffffff,#0a3d45);--line:light-dark(#b5dbd3,#1a5560);--soft:light-dark(#3a5f63,#a6cdc8);--hot:light-dark(#128266,#5fe0a8);--onhot:light-dark(#ffffff,#052e36);--err:#d7354a;--ok:light-dark(#0b7a55,#5fe0a8);--code:light-dark(#f1faf7,#04262d);--deep:#052e36;--mint:#a8fcc9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,5.4vw,52px);font-weight:600;max-width:16ch}
+h2{font-size:clamp(28px,3.6vw,38px);font-weight:600;margin-bottom:24px}
+h3{font-size:18px;font-weight:600;margin-bottom:4px}
+p{margin:0;max-width:62ch}
+a{color:inherit}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.alt{background:var(--card)}
+.dark{background:linear-gradient(120deg,#0a6657,#052e36);color:#e3f5f0}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:clamp(28px,4vw,48px)}
+.logo{font:600 20px 'Space Grotesk',sans-serif;display:flex;gap:8px;align-items:center}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:clamp(24px,4vw,56px);align-items:center}
+.sub{font-size:19px;color:var(--soft);margin:18px 0 26px}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 16px Inter,sans-serif;min-height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer}
+.btn.main{background:var(--hot);border-color:var(--hot);color:var(--onhot)}
+.btn.inv{background:#e6f4f9;color:var(--deep);border-color:#e6f4f9}
+.btn.ghost{background:transparent;color:#e3f5f0;border-color:#4f8f86}
+.btn:focus-visible,button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+svg{max-width:100%;height:auto;display:block}
+.flow{color:var(--ink)}
+.demo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px}
+.alt .panel{background:var(--bg)}
+.fname{font:600 13px Inter,sans-serif;color:var(--soft);margin:12px 0 4px}
+.fname:first-child{margin-top:0}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:14px/1.6 ui-monospace,Menlo,monospace;overflow-x:auto}
+.add{background:light-dark(#d4f3e4,#0f4a37);display:block;margin:0 -12px;padding:0 12px}
+.bad{background:light-dark(#ffdce9,#5a1530);display:block;margin:0 -12px;padding:0 12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.run{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.count{display:flex;gap:8px;margin-left:auto}
+.pill{font:600 13px Inter,sans-serif;padding:3px 10px;border-radius:99px}
+.e{background:var(--err);color:#fff}
+.w{background:light-dark(#ffe9a8,#6b5313);color:light-dark(#4a3600,#fff3cc)}
+.g{background:var(--ok);color:light-dark(#fff,#06222e)}
+.find{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;border-top:1px solid var(--line);padding:14px 0;align-items:start}
+.find .pill{grid-row:span 3}
+.find p{color:var(--soft);font-size:15px}
+.find button{justify-self:start;min-height:40px;font-size:15px;margin-top:6px}
+.where{font:13px ui-monospace,Menlo,monospace;color:var(--soft)}
+.idle,.clear{padding:28px 0;text-align:center;color:var(--soft)}
+.clear{color:var(--ok);font:600 20px 'Space Grotesk',sans-serif}
+.small{font-size:13px;color:var(--soft);margin-top:10px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.tile pre{font-size:13px;padding:8px 10px}
+.tile p{color:var(--soft);font-size:15px}
+.safe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:20px}
+.safe div{display:flex;gap:12px;align-items:flex-start}
+.safe svg{flex:none;color:var(--hot)}
+.safe p{font-size:15px;color:var(--soft)}
+.uses{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.use{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.use p{color:var(--soft);font-size:15px}
+.cmd{display:flex;gap:8px;align-items:stretch}
+.cmd pre{flex:1;font-size:13px}
+.cp{min-height:auto;padding:0 12px;font-size:14px}
+.fb{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:32px;align-items:center}
+.fb h2{color:#fff}
+.fb p{color:#bfe3da;font-size:17px}
+.dark .btn.main{background:var(--mint);border-color:var(--mint);color:#052e36}
+.qs{display:flex;flex-direction:column;gap:10px}
+.q{display:flex;gap:12px;align-items:center;background:rgba(5,46,54,.55);border:1px solid #2a6e68;border-radius:12px;padding:12px 14px;color:#e3f5f0}
+.q b{font:600 22px 'Space Grotesk',sans-serif;color:var(--mint);width:26px;flex:none}
+footer{padding:24px max(5vw,16px);font-size:14px;color:#a6cdc8;background:#052e36;border-top:1px solid #1a5560}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+@media(prefers-reduced-motion:no-preference){.find{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:clamp(28px,4vw,56px)"><div class="wrap">
+  <nav>
+    <div class="logo"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a6657"/><stop offset="1" stop-color="#052e36"/></linearGradient></defs><rect x="2" y="2" width="24" height="24" rx="7" fill="url(#lg)"/><path d="M7 15h4l2-5 3 9 2-4h3" fill="none" stroke="#a8fcc9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>EnvDoctor</div>
+    <a class="btn" href="https://github.com/moshekhorshidi/envdoctor">View on GitHub</a>
+  </nav>
+  <div class="hero">
+    <div>
+      <h1>Launch without missing settings</h1>
+      <p class="sub">Your app needs keys, URLs and ports to run. EnvDoctor finds the settings your code reads and checks them against your configuration.</p>
+      <div class="cta">
+        <a class="btn main" href="#demo">Try it in 10 seconds</a>
+        <a class="btn" href="#install">Install</a>
+      </div>
+    </div>
+    <svg class="flow" viewBox="0 0 520 300" role="img" aria-label="Your code and your settings go into EnvDoctor, which returns a fix list">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g fill="var(--card)" stroke="var(--line)" stroke-width="1.5">
+        <rect x="8" y="30" width="150" height="100" rx="12"/><rect x="8" y="170" width="150" height="100" rx="12"/>
+        <rect x="362" y="70" width="150" height="160" rx="12"/>
+      </g>
+      <text x="83" y="58" text-anchor="middle" font-size="15" font-weight="600" fill="currentColor">Your code</text>
+      <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="var(--soft)"><text x="22" y="84">env.DATABASE_URL</text><text x="22" y="102">env.PORT</text><text x="22" y="120">env.STRIPE_KEY</text></g>
+      <text x="83" y="198" text-anchor="middle" font-size="15" font-weight="600" fill="currentColor">Your .env files</text>
+      <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="var(--soft)"><text x="22" y="224">DATABASE_URL=…</text><text x="22" y="242">PORT=eighty</text><text x="22" y="260" fill="var(--err)">STRIPE_KEY ?</text></g>
+      <path d="M162 80C210 80 205 150 236 150M162 220C210 220 205 150 236 150" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ah)"/>
+      <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#128266"/><stop offset="1" stop-color="#052e36"/></linearGradient><circle cx="285" cy="150" r="46" fill="url(#hg)"/>
+      <path d="M262 152h10l6-14 9 26 6-12h9" fill="none" stroke="#a8fcc9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="285" y="218" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">EnvDoctor</text>
+      <line x1="334" y1="150" x2="356" y2="150" stroke="currentColor" stroke-width="2" marker-end="url(#ah)"/>
+      <text x="437" y="98" text-anchor="middle" font-size="15" font-weight="600" fill="currentColor">Fix list</text>
+      <g font-size="12" fill="currentColor"><circle cx="380" cy="124" r="5" fill="var(--err)"/><text x="392" y="128">STRIPE_KEY missing</text><circle cx="380" cy="152" r="5" fill="var(--err)"/><text x="392" y="156">PORT not a number</text><circle cx="380" cy="180" r="5" fill="#e0b200"/><text x="392" y="184">Not documented</text></g>
+      <text x="437" y="214" text-anchor="middle" font-size="12" fill="var(--soft)">file · line · how to fix</text>
+    </svg>
+  </div>
+</div></header>
+
+<section class="band alt" id="demo"><div class="wrap">
+  <h2>See it catch problems</h2>
+  <div class="demo">
+    <div class="panel">
+      <div class="fname">app.js</div><pre id="f-code"></pre>
+      <div class="fname">.env.production</div><pre id="f-prod"></pre>
+      <div class="fname">.env.example</div><pre id="f-ex"></pre>
+    </div>
+    <div class="panel">
+      <div class="bar"><button class="run" id="run" type="button">Run check</button><button id="reset" type="button">Reset</button><div class="count" id="count"></div></div>
+      <div id="out"><div class="idle">Press Run check to scan this project for a production launch.</div></div>
+    </div>
+  </div>
+  <p class="small">Sample project. Real reports show names and locations, never secret values.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>What it catches</h2>
+  <div class="grid4">
+    <div class="tile"><span class="pill e" style="align-self:start">Missing</span><pre>code uses  STRIPE_KEY
+.env has   …</pre><p>The code needs a setting the environment doesn't have.</p></div>
+    <div class="tile"><span class="pill e" style="align-self:start">Wrong type</span><pre>rule  PORT is a number
+.env  PORT=eighty</pre><p>A value doesn't match its rule: number, URL, email, list of options.</p></div>
+    <div class="tile"><span class="pill e" style="align-self:start">Empty</span><pre>DATABASE_URL=</pre><p>A required setting is there but blank.</p></div>
+    <div class="tile"><span class="pill w" style="align-self:start">Undocumented</span><pre>.env.example
+  STRIPE_KEY  …</pre><p>Teammates can't see the app needs it.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Safe by design</h2>
+  <div class="safe">
+    <div><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div><h3>Read-only</h3><p>Your project is mounted read-only during a scan.</p></div></div>
+    <div><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M9 16a4 4 0 0 1 6 0"/><path d="M3 3l18 18"/></svg><div><h3>No internet</h3><p>The scan runs with networking disabled. The first engine build needs internet access.</p></div></div>
+    <div><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M3 3l18 18"/></svg><div><h3>Secrets stay hidden</h3><p>Reports show names, never values.</p></div></div>
+    <div><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg><div><h3>Never runs your code</h3><p>It reads files as text only.</p></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="install"><div class="wrap">
+  <h2>Use it your way</h2>
+  <div class="uses">
+    <div class="use" style="background:var(--card)"><h3>Mac app</h3><p>Pick a folder, click Run.</p><div class="cmd"><pre id="c1">envdoctor app</pre><button class="cp" type="button" data-c="c1">Copy</button></div></div>
+    <div class="use" style="background:var(--card)"><h3>Terminal</h3><p>Run from your project folder.</p><div class="cmd"><pre id="c2">envdoctor scan --profile production</pre><button class="cp" type="button" data-c="c2">Copy</button></div></div>
+    <div class="use" style="background:var(--card)"><h3>CI check</h3><p>Check source references against your configuration contract.</p><div class="cmd"><pre id="c3">envdoctor scan --contract-only --strict</pre><button class="cp" type="button" data-c="c3">Copy</button></div></div>
+  </div>
+  <div class="use" style="margin-top:16px;background:var(--card)"><h3>Install on macOS with Homebrew</h3><div class="cmd"><pre id="c4">brew tap moshekhorshidi/envdoctor https://github.com/moshekhorshidi/envdoctor.git
+brew install moshekhorshidi/envdoctor/envdoctor</pre><button class="cp" type="button" data-c="c4">Copy</button></div><p>Requires macOS 13+, Homebrew, Xcode Command Line Tools and a local Docker engine. Scans JavaScript, TypeScript, Python and Go.</p></div>
+</div></section>
+
+<section class="band dark"><div class="wrap fb">
+  <div>
+    <h2>Help shape what's next</h2>
+    <p>EnvDoctor is early and open source. One minute of feedback decides what gets built next.</p>
+    <div class="cta" style="margin-top:24px">
+      <a class="btn main" href="https://github.com/moshekhorshidi/envdoctor/issues/new?title=Feedback">Share feedback</a>
+      <a class="btn ghost" href="https://github.com/moshekhorshidi/envdoctor/issues/new?template=bug.yml">Report a bug</a>
+      <a class="btn ghost" href="https://github.com/moshekhorshidi/envdoctor">Star on GitHub</a>
+    </div>
+  </div>
+  <div class="qs">
+    <div class="q"><b>1</b>What did it catch in your project?</div>
+    <div class="q"><b>2</b>What did it flag that was actually fine?</div>
+    <div class="q"><b>3</b>Which framework should it understand next?</div>
+  </div>
+</div></section>
+
+<footer><div class="wrap"><span>EnvDoctor · MIT licensed · open source</span><a href="https://github.com/moshekhorshidi/envdoctor/blob/main/CONTRIBUTING.md">Contribute</a></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const issues=[
+ {id:'missing',k:'e',t:'Error',title:'STRIPE_KEY is missing',why:'Payments fail on launch.',where:'app.js:3',btn:'Add to .env.production'},
+ {id:'type',k:'e',t:'Error',title:'PORT is not a number',why:'The server won’t start.',where:'.env.production:2',btn:'Set PORT=8080'},
+ {id:'doc',k:'w',t:'Warning',title:'STRIPE_KEY is undocumented',why:'Teammates won’t know to set it.',where:'app.js:3',btn:'Add to .env.example'}
+];
+let fixed={},ran=false;
+const ln=(t,c)=>c?'<span class="'+c+'">'+esc(t)+'</span>\n':esc(t)+'\n';
+function files(){
+ $('f-code').innerHTML=esc('const db = process.env.DATABASE_URL\nconst port = process.env.PORT\nconst pay = process.env.STRIPE_KEY');
+ let p=ln('DATABASE_URL=postgres://db/shop')+(fixed.type?ln('PORT=8080','add'):ln('PORT=eighty',ran?'bad':''));
+ if(fixed.missing)p+=ln('STRIPE_KEY=••••••••','add');
+ $('f-prod').innerHTML=p.trimEnd();
+ $('f-ex').innerHTML=(ln('DATABASE_URL=')+ln('PORT=')+(fixed.doc?ln('STRIPE_KEY=','add'):'')).trimEnd();
+}
+function report(){
+ const open=issues.filter(i=>!fixed[i.id]),e=open.filter(i=>i.k==='e').length,w=open.length-e;
+ $('count').innerHTML=open.length?(e?'<span class="pill e">'+e+' errors</span>':'')+(w?'<span class="pill w">'+w+' warning</span>':''):'<span class="pill g">Ready</span>';
+ $('out').innerHTML=open.length?open.map(i=>'<div class="find"><span class="pill '+i.k+'">'+i.t+'</span><h3>'+i.title+'</h3><p>'+i.why+' <span class="where">'+i.where+'</span></p><button type="button" data-id="'+i.id+'">'+i.btn+'</button></div>').join(''):'<div class="clear">All three sample findings are resolved.</div>';
+}
+$('run').addEventListener('click',()=>{ran=true;$('out').innerHTML='<div class="idle">Checking…</div>';setTimeout(()=>{files();report()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:400)});
+$('reset').addEventListener('click',()=>{fixed={};ran=false;files();$('count').innerHTML='';$('out').innerHTML='<div class="idle">Press Run check to scan this project for a production launch.</div>'});
+$('out').addEventListener('click',ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;fixed[b.dataset.id]=true;files();report()});
+document.addEventListener('click',ev=>{const b=ev.target.closest('.cp');if(!b)return;const t=$(b.dataset.c).textContent;navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}).catch(()=>{b.textContent='Select text'})});
+files();
+}
+</script>
+</body>
+</html>
