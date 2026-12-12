@@ -59,11 +59,18 @@ export class Project {
     const sources: {file: string; scope: string}[] = [];
     const scopes = new Set(['.']);
     type IgnoreLayer = { directory: string; rules: ReturnType<typeof ignore> };
-    const skip = new Set(['.git', 'node_modules', 'dist', 'coverage', '.next', 'build']);
+    const skip = new Set(['.git', 'node_modules', 'dist', 'coverage', '.next', 'build', '.venv', '__pycache__', 'vendor']);
     const walk = async (dir: string, parentScope: string, inherited: IgnoreLayer[]) => {
+      if (dir !== '.' && await this.locate(path.posix.join(dir, '.git'))) return;
       const patterns = await this.read(path.posix.join(dir, '.gitignore'));
       const layers = patterns ? [...inherited, {directory: dir, rules: ignore().add(patterns)}] : inherited;
-      const scope = (await this.locate(path.posix.join(dir, 'package.json')))?.isFile() ? dir : parentScope;
+      let scope = parentScope;
+      for (const marker of ['package.json', 'pyproject.toml', 'go.mod']) {
+        if ((await this.locate(path.posix.join(dir, marker)))?.isFile()) {
+          scope = dir;
+          break;
+        }
+      }
       scopes.add(scope);
       const directory = await opendir(path.join(this.root, dir));
       for await (const item of directory) {
@@ -80,7 +87,7 @@ export class Project {
         }
         if (ignored) continue;
         if (item.isDirectory()) await walk(file, scope, layers);
-        else if (item.isFile() && /\.[cm]?[jt]sx?$/.test(file) && include.some(g => path.matchesGlob(file, g))) {
+        else if (item.isFile() && /\.(?:[cm]?[jt]sx?|py|go)$/.test(file) && include.some(g => path.matchesGlob(file, g))) {
           sources.push({file, scope});
           if (sources.length > 10000) throw new ScanError('Project exceeds the source file limit.');
         }

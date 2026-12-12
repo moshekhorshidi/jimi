@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+* Scan direct Python and Go environment reads and isolate nested package scopes.
+* Skip nested Git worktrees. Show the files read in Mac and terminal reports.
+* Choose or type a profile in the Mac app and copy findings, paths or a terminal command.
+* Install through the product-named Homebrew tap using the existing repository URL.
+
 ## 0.2.1
 
 * Parse backtick-quoted dotenv values and document hash comment handling.

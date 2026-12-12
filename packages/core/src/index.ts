@@ -2,6 +2,7 @@ import path from 'node:path';
 import { realpath } from 'node:fs/promises';
 import { Project, ScanError } from './files.js';
 import { parseJson, configSchema, contractSchema } from './config.js';
+import { scanPythonGo } from './python-go.js';
 import { scanSource, type Reference } from './adapter.js';
 import { parseEnv, type Entry, type Location } from './env.js';
 import { rules, validate, type Rule } from './rules.js';
@@ -17,19 +18,41 @@ interface Diagnostic {
 }
 export interface ScanOptions { path?: string; profile?: string; contractOnly?: boolean; requireSources?: boolean }
 
+interface ConfigurationInput {
+  path: string;
+  role: 'config' | 'contract' | 'template' | 'profile';
+}
+
+const profileAliases = new Map([
+  ['dev', 'development'],
+  ['development', 'dev'],
+  ['prod', 'production'],
+  ['production', 'prod'],
+  ['testing', 'test'],
+  ['test', 'testing']
+]);
+
 export async function analyzeProject(options: ScanOptions = {}) {
   const start = performance.now();
   const base = new Project(await realpath(options.path ?? '.'));
-  const config = parseJson(configSchema, await base.read('envdoctor.config.json') ?? '{"version":1}', 'envdoctor.config.json');
+  const configPath = 'envdoctor.config.json';
+  const configText = await base.read(configPath);
+  const config = parseJson(configSchema, configText ?? '{"version":1}', configPath);
+  const configuration: ConfigurationInput[] = [];
+  if (configText !== undefined) configuration.push({path: configPath, role: 'config'});
+  const relativeToSelection = (file: string) => path.posix.join(config.root, file);
   if (!(await base.locate(config.root))?.isDirectory()) throw new ScanError('Configured root must be a project directory.');
   const project = new Project(path.resolve(base.root, config.root));
-  const profile = options.profile ?? config.defaultProfile;
+  const requestedProfile = options.profile ?? config.defaultProfile;
+  const profile = Object.hasOwn(config.profiles, requestedProfile)
+    ? requestedProfile
+    : profileAliases.get(requestedProfile) ?? requestedProfile;
   if (!Object.hasOwn(config.profiles, profile)) throw new ScanError('Unknown profile. Check the profiles in envdoctor.config.json.');
   const files = config.profiles[profile].map(f => path.posix.normalize(f));
   if (files.includes(path.posix.normalize(config.exampleFile))) throw new ScanError('The documentation file cannot be a profile input.');
   const {sources, scopes} = await project.discover(config.include, config.exclude);
   if (options.requireSources && !sources.length) {
-    throw new ScanError('No JavaScript or TypeScript source files matched. Check the project path and include or ignore rules.');
+    throw new ScanError('No supported source files matched. Check the project path and include or ignore rules.');
   }
   const groups = Map.groupBy(sources, s => s.scope);
   const diagnostics: Diagnostic[] = [];
@@ -57,7 +80,7 @@ export async function analyzeProject(options: ScanOptions = {}) {
     for (const {file} of groups.get(scope) ?? []) {
       const source = await project.read(file);
       if (source === undefined) throw new ScanError('A source file disappeared during the scan.');
-      const found = scanSource(source, file);
+      const found = /\.(py|go)$/.test(file) ? scanPythonGo(source, file) : scanSource(source, file);
       for (const ref of found.references) lookup(ref.key).references.push(ref);
       for (const loc of found.dynamic) { dynamic.push(loc); issue('ED012', undefined, [loc]); }
     }
@@ -66,6 +89,7 @@ export async function analyzeProject(options: ScanOptions = {}) {
     if (config.contract && contractText === undefined && (index.size || scope === '.')) {
       throw new ScanError('Missing configured contract: ' + contractPath);
     }
+    if (contractText !== undefined) configuration.push({path: relativeToSelection(contractPath), role: 'contract'});
     const contract = parseJson(contractSchema, contractText ?? '{"version":1,"variables":{}}', contractPath);
     const contracts = new Map(Object.entries(contract.variables));
     for (const [key, c] of contracts) {
@@ -80,6 +104,8 @@ export async function analyzeProject(options: ScanOptions = {}) {
       const file = scoped(name);
       const source = await project.read(file);
       if (source === undefined) continue;
+      const isTemplate = name === config.exampleFile;
+      configuration.push({path: relativeToSelection(file), role: isTemplate ? 'template' : 'profile'});
       envFiles++;
       const {entries, errors} = parseEnv(source, file);
       for (const loc of errors) issue('ED013', undefined, [loc]);
@@ -89,7 +115,7 @@ export async function analyzeProject(options: ScanOptions = {}) {
         const variable = lookup(key);
         if (seen.has(key)) issue('ED004', key, [location]);
         seen.add(key);
-        if (name === config.exampleFile) {
+        if (isTemplate) {
           variable.documented = true;
           exampleLocations.set(key, location);
         } else {
@@ -125,5 +151,7 @@ export async function analyzeProject(options: ScanOptions = {}) {
     }
   }
   return {schemaVersion:1 as const, profile, contractOnly:!!options.contractOnly, durationMs:Math.round(performance.now()-start),
-    scannedFiles:sources.length, envFiles, variables, diagnostics};
+    scannedFiles:sources.length, envFiles, variables, diagnostics,
+    inputs: {configuration, sourceFiles: sources.map(({file}) => relativeToSelection(file)),
+      profileFiles: options.contractOnly ? [] : files}};
 }

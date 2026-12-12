@@ -102,6 +102,31 @@ test('example values never satisfy runtime requirements and requiredIn respects 
   assert.equal((await analyzeProject({path:dir,profile:'production'})).diagnostics[0].ruleId,'ED001');
 });
 
+test('profile aliases defer to exact configured names and use the resolved profile for validation', async t => {
+  const dir = await fixture(t, {
+    'envdoctor.config.json': {
+      version: 1,
+      profiles: {development: ['development.env'], dev: ['dev.env'], prod: ['prod.env'], testing: ['tests.env']},
+      externalVariables: {prod: ['HOST']}
+    },
+    'envdoctor.contract.json': {version: 1, variables: {HOST: {requiredIn: ['prod']}}},
+    '.env.example': 'HOST='
+  });
+  for (const name of ['development', 'dev']) {
+    const report = await analyzeProject({path: dir, profile: name});
+    assert.equal(report.profile, name);
+    assert.deepEqual(report.inputs.profileFiles, [name + '.env']);
+  }
+  const production = await analyzeProject({path: dir, profile: 'production'});
+  assert.equal(production.profile, 'prod');
+  assert.equal(production.variables[0].required, true);
+  assert.equal(production.variables[0].external, true);
+  assert.deepEqual(production.diagnostics, []);
+  const testing = await analyzeProject({path: dir, profile: 'test'});
+  assert.equal(testing.profile, 'testing');
+  assert.deepEqual(testing.inputs.profileFiles, ['tests.env']);
+});
+
 test('packages use independent definitions and root gitignore skips generated sources', async t => {
   const dir = await fixture(t, {'packages/a/package.json':{},'packages/a/x.ts':'process.env.A',
     'packages/b/package.json':{},'packages/b/.env':'A=demo','.gitignore':'ignored/','ignored/x.ts':'process.env.BAD'});
@@ -183,4 +208,34 @@ test('Vite built-ins need no local declaration, including in strict contract che
     assert.equal(report.variables[0].references.length, 1);
     assert.deepEqual(report.diagnostics.filter(d => d.ruleId === 'ED001').map(d => d.key), ['PROD', 'VITE_ENDPOINT']);
   }
+});
+
+test('Python and Go references, fallback semantics and isolated package scopes', async t => {
+  const dir = await fixture(t, {
+    'api/pyproject.toml': '',
+    'api/main.py': [
+      'import os as env',
+      'from os import getenv as get',
+      'from os import environ',
+      'db = env.environ["DB"]',
+      'port = get("PORT", "3000")',
+      'mode = environ.get("MODE")',
+      'env.environ["WRITE"] = "test"',
+      'get(name)',
+      '# env.getenv("COMMENT")'
+    ].join('\n'),
+    'worker/go.mod': 'module worker',
+    'worker/main.go': 'package main\nimport sys "os"\nfunc main(){ sys.Getenv("PORT"); sys.LookupEnv("OPTION"); sys.Getenv(name) }',
+    'worker/envdoctor.contract.json': {version:1,variables:{PORT:{required:true}}},
+    'nested/.git': 'gitdir: elsewhere', 'nested/main.go': 'package nested',
+    '.venv/lib/example.py': 'import os'
+  });
+  const report = await analyzeProject({path: dir, requireSources:true});
+  assert.deepEqual(report.inputs.sourceFiles, ['api/main.py','worker/main.go']);
+  assert.deepEqual(report.variables.map(v => [v.scope,v.key,v.required]),
+    [['api','DB',true],['api','MODE',false],['api','PORT',false],['worker','OPTION',false],['worker','PORT',true]]);
+  assert.deepEqual(report.variables[0].references[0].location, {file:'api/main.py',line:4,column:6});
+  assert.equal(report.variables[0].references[0].language,'python');
+  assert.equal(report.variables.at(-1).references[0].language,'go');
+  assert.equal(report.diagnostics.filter(d => d.ruleId === 'ED012').length,2);
 });

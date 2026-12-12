@@ -53,7 +53,20 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
           scripts/check-release "$GITHUB_REF_NAME"
-          brew tap envdoctor/release "$GITHUB_WORKSPACE"
-          brew install --build-from-source envdoctor/release/envdoctor
-          brew test envdoctor/release/envdoctor
+          brew tap moshekhorshidi/envdoctor https://github.com/moshekhorshidi/jimi.git
+          brew install --build-from-source moshekhorshidi/envdoctor/envdoctor
+          brew test moshekhorshidi/envdoctor/envdoctor
           test "v$(envdoctor --version)" = "$GITHUB_REF_NAME"
+  publish:
+    needs: homebrew-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "EnvDoctor $TAG" --generate-notes

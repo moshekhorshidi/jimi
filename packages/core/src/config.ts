@@ -13,7 +13,7 @@ const profiles = {
 export const configSchema = z.object({
   version: z.literal(1),
   root: file.default('.'),
-  include: z.array(file).default(['**/*.{ts,tsx,js,jsx,mts,mjs,cts,cjs}']),
+  include: z.array(file).default(['**/*.{ts,tsx,js,jsx,mts,mjs,cts,cjs,py,go}']),
   exclude: z.array(file).default([]),
   profiles: z.record(profile, z.array(file)).default(profiles),
   defaultProfile: profile.default('development'),

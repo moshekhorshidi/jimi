@@ -2,18 +2,20 @@
 
 **Your environment. Diagnosed.**
 
-EnvDoctor finds missing, mistyped and undocumented environment variables in JavaScript and TypeScript projects. It links each variable to the files that consume it, checks the selected environment against your configuration contract, and reports names and locations without printing environment values. MIT licensed.
+EnvDoctor finds missing, mistyped and undocumented environment variables in JavaScript, TypeScript, Python and Go projects. It links each variable to the files that consume it, checks the selected environment against your configuration contract, and reports names and locations without printing environment values. MIT licensed.
 
 ## macOS app and Terminal
 
-EnvDoctor checks environment configuration in your own JavaScript or TypeScript repository. The Mac app and the terminal command use the same Docker engine. Requirements are macOS 13 or newer, Docker Desktop or another local Docker engine, and Homebrew with the Xcode Command Line Tools for installation. The app is built from source for the processor on your Mac.
+EnvDoctor checks environment configuration in your own JavaScript, TypeScript, Python or Go repository. The Mac app and the terminal command use the same Docker engine. Requirements are macOS 13 or newer, Docker Desktop or another local Docker engine, and Homebrew with the Xcode Command Line Tools for installation. The app is built from source for the processor on your Mac.
 
 ### Install with Homebrew
 
 ```sh
-brew tap moshekhorshidi/jimi https://github.com/moshekhorshidi/jimi.git
-brew install moshekhorshidi/jimi/envdoctor
+brew tap moshekhorshidi/envdoctor https://github.com/moshekhorshidi/jimi.git
+brew install moshekhorshidi/envdoctor/envdoctor
 ```
+
+Existing installations from the `moshekhorshidi/jimi` tap can update with `brew update` and `brew upgrade moshekhorshidi/jimi/envdoctor`. Both tap names use the same GitHub repository.
 
 Start Docker, then run `envdoctor app` to open the desktop app. Choose your project's folder, optionally enter a profile such as `production`, and click **Run EnvDoctor**. Click **Cancel** to stop an active scan and its Docker container. The results include the rule, file, line and suggested fix. **Copy command** gives you the equivalent terminal invocation. The first scan builds a Docker image from the installed engine sources and needs internet access. Subsequent scans reuse the cached image.
 
@@ -23,6 +25,8 @@ A missing required database URL produces a diagnostic like this one from the inc
 ERROR ED001 DATABASE_URL Missing required variable (src/server.ts:1:25)
   Define the variable in the selected profile or declare its external provider.
 ```
+
+Select individual text and press **Cmd+C**, or use **Copy results** for the full plain-text report, including findings and file lists. Paste the report into any text editor or issue tracker.
 
 ### Run this in Terminal
 
@@ -76,9 +80,13 @@ This checks the contract and documentation without reading production value file
 
 ## What gets scanned
 
-The default adapter recognizes direct dot and literal bracket access on `process.env` and `import.meta.env`, object destructuring, and direct fallback expressions. A computed key produces ED012 and lowers confidence in unused-key warnings. Each directory containing a package.json starts its own scope with its own contract, environment files and template. Directory-local .gitignore files and configured include/exclude globs govern source discovery. A child directory can override a parent file pattern if the directory itself is traversable. Dependency, build and Git directories are skipped.
+The default adapter recognizes direct dot and literal bracket access on `process.env` and `import.meta.env`, object destructuring, and direct fallback expressions. A computed key produces ED012 and lowers confidence in unused-key warnings. Each directory containing package.json, pyproject.toml or go.mod starts its own scope with its own contract, environment files and template. Directory-local .gitignore files and configured include/exclude globs govern source discovery. A child directory can override a parent file pattern if the directory itself is traversable. Dependency, build and Git directories are skipped.
+
+Python and Go use Lezer syntax trees. The scanner recognizes Python `os.environ["KEY"]`, `os.environ.get(...)`, and `os.getenv(...)`, including common named imports and aliases. Go supports qualified `os.Getenv(...)` and `os.LookupEnv(...)`, including aliased imports. Indexed Python reads imply a required key. For the other APIs, declare required keys in a contract. Computed keys produce ED012. Framework settings classes, wrappers, and local shadowing require manual review. Nested Git checkouts and worktrees are skipped. To scan one, select its folder directly. This repository excludes its intentionally failing example from its own scan.
 
 By default, development loads `.env`, `.env.development`, `.env.local` and `.env.development.local` in order. Production and test each load `.env`, their profile file, then the profile-specific local override. The last definition wins. The scanner never imports your application's modules, reads your shell environment as project inputs, or expands shell expressions in dotenv files.
+
+In the app, use the dropdown inside **Profile** to choose `development`, `production`, or `testing`. You can also type or paste a custom name. Leave the field blank for the project default. In Terminal, pass `--profile dev`, `--profile prod`, or `--profile testing`. EnvDoctor accepts `development` and `dev`, `production` and `prod`, and `testing` and `test` as aliases. An exact configured name takes priority, so a project can give `dev` and `development` separate file lists.
 
 An unquoted `#` starts a comment, including when it touches the preceding text. For example, `KEY=abc#123` gives `abc`, while `KEY="abc#123"` preserves the whole value. Single quotes and backticks also preserve a literal hash. Backtick contents are read as text.
 
@@ -107,6 +115,8 @@ Place an optional `envdoctor.config.json` in the mounted directory. A configured
 ```
 
 Missing profile files are treated as empty layers. The template documents names only. External variables satisfy presence checks when a platform injects them. Their values can only be validated when a local definition is available.
+
+If your project uses different filenames, set `profiles` to the files you want EnvDoctor to read in precedence order. After a scan, select **Files** in the app to see the configuration and source files read. The terminal output shows the same lists. Paths are relative to the folder you selected or passed to `--path`. **Profile file order** shows the configured names to look for in each package, including any that were absent.
 
 ### Configuration contracts
 
@@ -146,12 +156,12 @@ JSON schema version 1 includes the selected profile, timings, scoped variables, 
 
 ## Operating limits
 
-This release performs syntactic JS/TS analysis. Aliases, framework-generated variables, custom loaders, local objects named process and runtime control flow can affect accuracy. Review ED002 before deleting configuration. Public-prefix findings depend on explicit secret metadata. Cross-profile drift, typo suggestions, interactive reports and automatic edits are future features.
+This release performs syntactic analysis of JavaScript, TypeScript, Python and Go. Aliases, framework-generated variables, custom loaders, local objects named process and runtime control flow can affect accuracy. Review ED002 before deleting configuration. Public-prefix findings depend on explicit secret metadata. Cross-profile drift, typo suggestions, interactive reports and automatic edits are future features.
 
 Scan a stable project checkout. The scanner limits individual inputs to 1 MiB, total input reads to 128 MiB, source files to 10,000 and visited directory entries to 100,000. The Compose runtime has a 512 MiB memory limit. The desktop app displays JSON reports up to 32 MiB. Use the CLI to export larger reports. A successful scan describes the files and profile supplied to this run.
 
 ## Development
 
-The implementation uses TypeScript, the TypeScript compiler API, Commander, Zod and Node's test runner. Core and CLI source live under packages/. The multi-stage Dockerfile provides the same build for developers and CI. Pull requests build and test the image, smoke-test exit codes and check npm production advisories. The local image tag is envdoctor:0.2.1.
+The implementation uses TypeScript, the TypeScript compiler API, Commander, Zod and Node's test runner. Core and CLI source live under packages/. The multi-stage Dockerfile provides the same build for developers and CI. Pull requests build and test the image, smoke-test exit codes and check npm production advisories. The local image tag is envdoctor:0.3.0.
 
 See the [changelog](CHANGELOG.md), [contributor instructions](CONTRIBUTING.md), [security reporting](SECURITY.md) and the [MIT license](LICENSE).

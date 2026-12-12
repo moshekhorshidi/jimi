@@ -8,12 +8,13 @@ case "${1:-scan}" in
   --version|-V) cat "$resources/version"; exit 0 ;;
   --help|-h|help)
     cat <<'HELP'
-EnvDoctor scans environment configuration in a local JS/TS project.
+EnvDoctor scans environment configuration in a local JavaScript, TypeScript, Python or Go project.
   envdoctor scan [--path DIRECTORY] [--profile NAME] [--strict] [--require-sources] [--contract-only] [--format terminal|json]
   envdoctor explain RULE
   envdoctor app
 
 With no arguments, scan the current directory. Start Docker before scanning.
+Profile names: development/dev, production/prod, testing/test.
 Exit codes: 0 passed, 1 findings, 2 scan or setup failure.
 HELP
     exit 0 ;;

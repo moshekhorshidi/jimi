@@ -4,8 +4,34 @@ import Darwin
 struct ScanReport: Decodable {
     let schemaVersion: Int
     struct Variable: Decodable {}
+    struct Inputs: Decodable {
+        struct ConfigurationFile: Decodable {
+            enum Role: String, Decodable {
+                case config, contract, template, profile
+
+                var label: String {
+                    switch self {
+                    case .config: return "EnvDoctor settings"
+                    case .contract: return "Contract"
+                    case .template: return "Documentation template"
+                    case .profile: return "Profile values"
+                    }
+                }
+            }
+            let path: String
+            let role: Role
+        }
+        let configuration: [ConfigurationFile]
+        let sourceFiles: [String]
+        let profileFiles: [String]
+    }
     struct Finding: Decodable {
-        struct Location: Decodable { let file: String; let line: Int; let column: Int }
+        struct Location: Decodable {
+            let file: String
+            let line: Int
+            let column: Int
+            var label: String { "\(file):\(line):\(column)" }
+        }
         let severity: String
         let ruleId: String
         let key: String?
@@ -17,6 +43,53 @@ struct ScanReport: Decodable {
     let scannedFiles: Int
     let variables: [Variable]
     let diagnostics: [Finding]
+    let inputs: Inputs?
+    let contractOnly: Bool?
+
+    var summary: String {
+        "\(profile)  ·  \(scannedFiles) source files  ·  \(variables.count) variables"
+    }
+
+    var profileFilesNote: String? {
+        guard let inputs else { return nil }
+        if contractOnly == true { return "Profile value files skipped in contract-only mode." }
+        if !inputs.configuration.contains(where: { $0.role == .profile }) {
+            return "No profile value files loaded."
+        }
+        return nil
+    }
+
+    func plainText(folder: URL) -> String {
+        var lines = ["EnvDoctor", folder.path, summary, "", "Findings (\(diagnostics.count))"]
+        if scannedFiles == 0 {
+            lines.append("No supported source files matched this scan. Check the folder and include patterns.")
+        } else if diagnostics.isEmpty {
+            lines.append("No configuration findings")
+        }
+        for finding in diagnostics {
+            lines.append([finding.severity.uppercased(), finding.ruleId, finding.key].compactMap { $0 }.joined(separator: " "))
+            lines.append(finding.message)
+            lines.append(contentsOf: finding.locations.map(\.label))
+            lines.append(finding.suggestion)
+            lines.append("")
+        }
+        if let inputs {
+            lines.append(contentsOf: ["", "Configuration files read"])
+            if inputs.configuration.isEmpty { lines.append("No configuration files read.") }
+            for file in inputs.configuration {
+                lines.append("\(file.path) (\(file.role.label))")
+            }
+            if let profileFilesNote { lines.append(profileFilesNote) }
+            if !inputs.profileFiles.isEmpty {
+                lines.append(contentsOf: ["", "Profile file order (per package, when present)"])
+                lines.append(contentsOf: inputs.profileFiles)
+            }
+            lines.append(contentsOf: ["", "Source files read (\(inputs.sourceFiles.count))"])
+            if inputs.sourceFiles.isEmpty { lines.append("No supported source files matched.") }
+            lines.append(contentsOf: inputs.sourceFiles)
+        }
+        return lines.joined(separator: "\n")
+    }
 }
 
 // Each invocation owns one launcher process group, including its Docker CLI children.
@@ -134,10 +207,7 @@ enum Scanner {
     }
 
     static func command(folder: URL, profile: String) -> String {
-        let local = launcher.path
-        let installed = ["/opt/homebrew/bin/envdoctor", "/usr/local/bin/envdoctor"]
-            .contains { FileManager.default.isExecutableFile(atPath: $0) }
-        let executable = installed ? "envdoctor" : quote(local)
+        let executable = quote(launcher.path)
         return executable + " scan --path " + quote(folder.path)
             + (profile.isEmpty ? "" : " --profile " + quote(profile))
     }
